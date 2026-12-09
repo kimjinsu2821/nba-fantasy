@@ -1,0 +1,28 @@
+name: 추가 수집
+on:
+  schedule:
+    - cron: "0 22,4,10,16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: collect-extra
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: 필요한 도구 설치
+        run: pip install requests
+      - name: 수집 실행
+        run: python scripts/collect_extra.py
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/extra.json probe/collect_extra_report.txt
+          git diff --cached --quiet || (git commit -m "Update extra data" && git pull --rebase && git push)
