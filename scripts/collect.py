@@ -68,6 +68,7 @@ TEAMS = [
 NICK = [(re.compile(r"\b" + re.escape(t[3]) + r"\b", re.I), t[2]) for t in TEAMS]
 
 REPORT = []
+DEBUG = {"saved": False}
 
 
 def log(msg):
@@ -93,6 +94,7 @@ def fetch(url, tries=3, wait=3):
         try:
             r = requests.get(url, headers=UA, timeout=30)
             if r.status_code == 200:
+                r.encoding = "utf-8"  # 글자 깨짐 방지
                 return r
             last = "HTTP %s" % r.status_code
             if r.status_code in (403, 404, 429):
@@ -107,6 +109,7 @@ def norm(name):
     s = unicodedata.normalize("NFKD", name or "")
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = s.lower().replace("đ", "d").replace("ł", "l").replace("ø", "o")
+    s = s.replace(".", "").replace("'", "").replace("’", "")
     parts = [p for p in re.split(r"[^a-z0-9]+", s) if p]
     parts = [p for p in parts if p not in ("jr", "sr", "ii", "iii", "iv", "v")]
     return " ".join(parts)
@@ -223,6 +226,10 @@ def build_schedule(days):
     mism = sum(1 for d, v in sched.items() for g in v if g.get("et_date") and g["et_date"] != d)
     log("  일정: Yahoo %d/%d일, ESPN %d/%d일 성공, 총 %d경기, 시간 붙은 경기 %d, 날짜 불일치 %d" % (
         y_ok, len(days), e_ok, len(days), total, timed, mism))
+    untimed = {d: sum(1 for g in v if not g.get("et")) for d, v in sched.items()}
+    untimed = {d: n for d, n in untimed.items() if n}
+    if untimed:
+        log("    시간이 안 붙은 경기(날짜: 경기 수): %s" % untimed)
     for n in notes[:8]:
         log("    " + n)
     first = next((d for d in days if sched.get(d)), None)
@@ -340,15 +347,19 @@ def build_rosters():
 
 
 # ---------------------------------------------------------------- Basketball-Reference
-def find_table(soup, tid):
-    tb = soup.find("table", id=tid)
-    if tb:
-        return tb
+def all_tables(soup):
+    """페이지 안의 모든 표. 주석 속에 숨은 표도 포함합니다."""
+    cands = list(soup.find_all("table"))
     for c in soup.find_all(string=lambda t: isinstance(t, Comment)):
-        if tid in c:
-            tb = BeautifulSoup(c, "html.parser").find("table", id=tid)
-            if tb:
-                return tb
+        if "<table" in c:
+            cands.extend(BeautifulSoup(c, "html.parser").find_all("table"))
+    return cands
+
+
+def find_table(soup, tid):
+    for t in all_tables(soup):
+        if t.get("id") == tid:
+            return t
     return None
 
 
@@ -411,12 +422,40 @@ def parse_min(s):
     return num(s)
 
 
+def find_gamelog_table(soup):
+    """표 이름이 달라도 '날짜'와 '득점' 칸이 있는 표를 찾습니다."""
+    cands = all_tables(soup)
+    ids = [t.get("id") for t in cands]
+    for want in ("pgl_basic", "player_game_log_reg", "game_log_reg"):
+        for t in cands:
+            if t.get("id") == want:
+                return t, ids
+    for t in cands:
+        tid = t.get("id") or ""
+        if "playoff" in tid:
+            continue
+        if t.find(attrs={"data-stat": "pts"}) is not None and \
+                t.find(attrs={"data-stat": ["date", "date_game"]}) is not None:
+            return t, ids
+    return None, ids
+
+
 def bbr_gamelog(slug):
     url = "%s/players/%s/%s/gamelog/%d" % (BBR, slug[0], slug, SEASON)
-    soup = BeautifulSoup(fetch(url, tries=1).text, "html.parser")
-    tb = find_table(soup, "pgl_basic")
+    html = fetch(url, tries=1).text
+    soup = BeautifulSoup(html, "html.parser")
+    tb, ids = find_gamelog_table(soup)
     if tb is None:
-        raise RuntimeError("pgl_basic 표 없음")
+        if not DEBUG["saved"]:
+            DEBUG["saved"] = True
+            try:
+                os.makedirs(OUT, exist_ok=True)
+                with open(os.path.join(OUT, "debug_gamelog.txt"), "w", encoding="utf-8") as f:
+                    f.write(url + "\n\n" + html[:15000])
+            except Exception:
+                pass
+        title = soup.title.get_text(strip=True)[:60] if soup.title else ""
+        raise RuntimeError("경기 표 없음. 페이지제목=%s, 길이=%d, 표 이름들=%s" % (title, len(html), ids[:8]))
     games = []
     for tr in tb.find_all("tr"):
         if "thead" in (tr.get("class") or []):
@@ -439,6 +478,9 @@ def bbr_gamelog(slug):
             "fg_pct": round(fgm * 100 / fga, 1) if fga else None,
             "ft_pct": round(ftm * 100 / fta, 1) if fta else None,
         })
+    if not games:
+        raise RuntimeError("표는 찾았지만 경기 줄이 0개. 표 이름=%s, 칸=%s" % (
+            tb.get("id"), list(row_dict(tb.find("tr", recursive=True) or tb).keys())[:12]))
     games.reverse()  # 최신 경기가 맨 앞
     return games
 
@@ -548,7 +590,7 @@ def main():
     bbr = None
     try:
         bbr, heads = bbr_pergame()
-        log("  선수 %d명, 칸 이름: %s" % (len(bbr), heads))
+        log("  선수 %d명" % len(bbr))
         status["averages"] = "ok"
     except Exception as e:
         log("  실패: %s" % e)
@@ -580,6 +622,7 @@ def main():
             log("  WATCH에서 못 찾은 이름: %s" % missing)
         old_by = {p.get("bbr"): p for p in old.get("players", [])}
         ok, fails, stopped = 0, [], False
+        streak = 0
         for i, slug in enumerate(sel):
             p = bbr[slug]
             try:
@@ -589,9 +632,11 @@ def main():
                 p["last10"] = avg_games(games[:10])
                 p["n_games"] = len(games)
                 ok += 1
+                streak = 0
             except Exception as e:
                 msg = str(e)
-                fails.append("%s: %s" % (p["name"], msg[:70]))
+                streak += 1
+                fails.append("%s: %s" % (p["name"], msg[:220]))
                 prev = old_by.get(slug)
                 if prev and prev.get("log"):
                     p["log"], p["last5"], p["last10"] = prev["log"], prev.get("last5"), prev.get("last10")
@@ -600,10 +645,14 @@ def main():
                     stopped = True
                     log("  요청 제한(429)이 걸려 여기서 멈춤: %d번째" % (i + 1))
                     break
+                if ok == 0 and streak >= 3:
+                    stopped = True
+                    log("  처음 3명이 연속으로 실패해서 여기서 멈춤(원인 확인용)")
+                    break
             time.sleep(BBR_SLEEP)
         log("  경기별 기록: 대상 %d명, 성공 %d명, 실패 %d명%s" % (
             len(sel), ok, len(fails), " (중간에 멈춤)" if stopped else ""))
-        for f in fails[:6]:
+        for f in fails[:4]:
             log("    실패 " + f)
         sample = next((bbr[s] for s in sel if bbr[s].get("log")), None)
         if sample:
