@@ -73,6 +73,13 @@ h3{margin:16px 0 6px;font-size:15px}
 .accb{border-top:1px solid var(--bd)}
 .hero{display:flex;gap:14px;align-items:center;margin:4px 0 10px}
 .lnk{color:var(--pri);font-size:12px;text-decoration:none;margin-left:6px}
+a.nl{display:block;color:var(--fg);text-decoration:none;padding:11px 12px}
+.card a.nl+a.nl{border-top:1px solid var(--bd)}
+.nl .t{font-weight:700;line-height:1.35}
+.nl .nx{font-size:12px;color:var(--mut);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nl .m{font-size:11px;color:var(--mut);margin-top:5px}
+.up{color:var(--grn)}
+.rk{width:18px;text-align:center;color:var(--mut);font-size:12px;flex:none}
 </style>
 </head>
 <body>
@@ -82,6 +89,7 @@ h3{margin:16px 0 6px;font-size:15px}
 <nav id="tabs">
 <button data-act="tab" data-id="sched">일정</button>
 <button data-act="tab" data-id="players">선수</button>
+<button data-act="tab" data-id="news">뉴스</button>
 <button data-act="tab" data-id="inj">부상</button>
 <button data-act="tab" data-id="mine">내 로스터</button>
 </nav>
@@ -172,9 +180,9 @@ function dowS(iso){return DOWS[new Date(iso+'T00:00:00Z').getUTCDay()];}
 function ampm(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return (h<12?'오전 ':'오후 ')+hh+':'+m;}
 function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return hh+':'+m+(h<12?' AM':' PM');}
 
-var D=null,PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[];
+var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[];
 try{ROSTER=JSON.parse(localStorage.getItem('nbaRoster')||'[]');}catch(e){ROSTER=[];}
-var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{}};
+var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},nf:'all',hotAll:false};
 function saveRoster(){try{localStorage.setItem('nbaRoster',JSON.stringify(ROSTER));}catch(e){}}
 
 function init(d){
@@ -188,6 +196,8 @@ function init(d){
     p.ini=initials(p.ko.replace(/\s+/g,''));
     PB[p.bbr]=p;
     PK[p.key]=p;
+    var ph=(EX.photos||{})[p.key];
+    if(ph)p.photo=ph;
   });
   Object.keys(D.teams||{}).forEach(function(c){TG[c]={};});
   Object.keys(D.schedule||{}).forEach(function(date){
@@ -209,6 +219,8 @@ function header(){
   var hrs=(Date.now()-new Date(D.generated_utc).getTime())/3600000;
   var msg='';
   if(w.length)msg+='일부 데이터가 이전 값이거나 비어 있습니다 ('+w.join(', ')+'). ';
+  var es=EX.status||{},ew=Object.keys(es).filter(function(k){return es[k]!=='ok';});
+  if(ew.length)msg+='사진·뉴스·인기 중 일부는 이전 값입니다. ';
   if(hrs>36)msg+='데이터가 '+Math.floor(hrs)+'시간 전 것입니다. ';
   $('#warn').innerHTML=msg?'<div class="warn">'+esc(msg)+'</div>':'';
 }
@@ -235,7 +247,8 @@ function avatar(p,sz){
   for(var i=0;i<t.length;i++)hue=(hue*31+t.charCodeAt(i))%360;
   var parts=(p.name||'?').split(/\s+/);
   var ini=(parts[0][0]||'')+(parts.length>1?parts[parts.length-1][0]:'');
-  var img=p.photo?'<img src="'+esc(p.photo)+'" alt="" loading="lazy" onerror="this.remove()">':'';
+  var php=p.photo||(EX.photos||{})[p.key]||'';
+  var img=php?'<img src="'+esc(php)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'';
   return '<span class="av" style="width:'+sz+'px;height:'+sz+'px;font-size:'+sz+'px;background:hsl('+hue+',45%,30%)"><i>'+esc(ini.toUpperCase())+'</i>'+img+'</span>';
 }
 function injBadge(p){
@@ -347,10 +360,60 @@ function matchP(p,q){
   if(ql.length>=2&&(TEAM_KO[p.team]||'').indexOf(ql)>=0)return true;
   return false;
 }
+function hrow(x,i){
+  var p=PK[x.key];
+  var pp=p||{name:x.name,team:'',key:x.key};
+  var star=p&&ROSTER.indexOf(p.bbr)>=0;
+  var ch=Number(x.change)||0;
+  return '<div class="row"'+(p?' data-act="open" data-id="'+esc(p.bbr)+'"':'')+'><span class="rk">'+(i+1)+'</span>'+avatar(pp,44)+'<div class="grow"><div class="nm">'+esc(x.name)+(p?injBadge(p):'')+'</div><div class="sub">'+(p&&p.koName?esc(p.koName)+' · ':'')+(p?'<span class="tag">'+esc(p.team)+'</span>':'')+'보유율 '+f(x.owned)+'%</div></div><div class="stats"><div><b class="up">'+(ch>0?'+':'')+f(ch)+'</b><span>보유율 변화</span></div></div>'+(p?'<button class="star" data-act="star" data-id="'+esc(p.bbr)+'">'+(star?'★':'☆')+'</button>':'')+'</div>';
+}
+function kstDT(iso){
+  var t=new Date(iso).getTime();
+  if(isNaN(t))return '';
+  var d=new Date(t+9*3600000);
+  var m=d.getUTCMinutes();
+  return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+d.getUTCHours()+':'+(m<10?'0':'')+m;
+}
+function capName(k){return k.split(' ').map(function(w){return w?w[0].toUpperCase()+w.slice(1):w;}).join(' ');}
+function whoName(k){var p=PK[k];return p?(p.koName||p.name):capName(k);}
+function newsList(){return (EX.news||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;});}
+function nrow(n){
+  var who=(n.p||[]).slice(0,4).map(function(k){return '<span class="tag">'+esc(whoName(k))+'</span>';}).join('');
+  return '<a class="nl" href="'+esc(n.l)+'" target="_blank" rel="noopener"><div class="t">'+esc(n.t)+'</div>'+(n.x?'<div class="nx">'+esc(n.x)+'</div>':'')+'<div class="m">'+esc(n.s||'')+' · '+kstDT(n.d)+' (한국시간) '+who+'</div></a>';
+}
+function nlistHtml(){
+  var mine={};
+  ROSTER.forEach(function(id){if(PB[id])mine[PB[id].key]=1;});
+  var list=newsList().filter(function(n){
+    if(S.nf==='linked')return (n.p||[]).length>0;
+    if(S.nf==='mine')return (n.p||[]).some(function(k){return mine[k];});
+    return true;
+  });
+  if(!list.length){
+    return '<div class="mut" style="padding:14px 0">'+(S.nf==='mine'?'내 로스터 선수와 연결된 뉴스가 지금은 없습니다.':'표시할 뉴스가 없습니다.')+'</div>';
+  }
+  return '<div class="card">'+list.map(nrow).join('')+'</div>';
+}
+function viewNews(){
+  if(!(EX.news||[]).length)return '<div class="mut" style="padding:20px 0">뉴스 데이터가 아직 없습니다. 추가 수집이 한 번 성공하면 나타납니다.</div>';
+  var fs=[['all','전체'],['linked','선수 연결'],['mine','내 로스터']];
+  var h='<div class="seg">';
+  fs.forEach(function(x){h+='<button class="'+(S.nf===x[0]?'on':'')+'" data-act="nf" data-id="'+x[0]+'">'+x[1]+'</button>';});
+  return h+'</div><div class="sub" style="margin-bottom:8px">Yahoo Sports와 ESPN의 NBA 최신 기사입니다. 제목이나 설명에 선수 이름이 있으면 그 선수와 연결합니다. 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
+}
 function plistHtml(){
   var q=S.q.trim();
   if(!q){
-    var h='<h3>최근 활약 Top 10</h3><div class="sub">임시 기준입니다. 경기별 기록을 가져온 선수 중 최근 10경기의 득점·리바·어시·스틸·블락·3점에서 턴오버를 뺀 종합 순위입니다. (검색 순위로 바꾸는 작업은 데이터 확인 중)</div><div class="card" style="margin-top:8px">';
+    var h='';
+    var hl=EX.hot||[];
+    if(hl.length){
+      var shown=S.hotAll?hl:hl.slice(0,10);
+      h+='<h3>요즘 뜨는 선수</h3><div class="sub">ESPN 판타지 보유율이 많이 오른 순서입니다. 보유율 상위 300명 안에서만 비교하므로, 그 밖의 선수는 나오지 않습니다.</div><div class="card" style="margin-top:8px">';
+      shown.forEach(function(x,i){h+=hrow(x,i);});
+      h+='</div>';
+      if(hl.length>10)h+='<div style="text-align:center;margin:8px 0"><button class="chip" data-act="hotmore">'+(S.hotAll?'10명만 보기':hl.length+'명까지 보기')+'</button></div>';
+    }
+    h+='<h3>최근 활약 Top 10</h3><div class="sub">경기별 기록을 가져온 선수 중 최근 10경기의 득점·리바·어시·스틸·블락·3점에서 턴오버를 뺀 종합 순위입니다.</div><div class="card" style="margin-top:8px">';
     if(!HOT.length)h+='<div class="row mut">경기별 기록이 아직 없습니다.</div>';
     HOT.forEach(function(p){h+=prow(p,true);});
     return h+'</div>';
@@ -388,7 +451,7 @@ function ilistHtml(){
     if(open){
       h+='<div class="accb">';
       arr.forEach(function(i){
-        var p=PK[i.key]||{name:i.name,team:i.team};
+        var p=PK[i.key]||{name:i.name,team:i.team,key:i.key};
         var cls=/^out/i.test(i.status)?'out':'dtd';
         var star=mine[i.key]?'★ ':'';
         var act=PK[i.key]?' data-act="open" data-id="'+esc(PK[i.key].bbr)+'"':'';
@@ -448,6 +511,10 @@ function openP(id){
     if(d>=D.today_et&&up.length<7){var x=TG[p.team][d];var k=kstOf(d);up.push(md(k)+'('+dowS(k)+') '+(x.away?'@':'vs ')+x.opp);}
   });
   if(up.length)h+='<h3>다가오는 경기 (한국 날짜)</h3><div class="sub">'+esc(up.join(' · '))+'</div>';
+  var pn=newsList().filter(function(n){return (n.p||[]).indexOf(p.key)>=0;}).slice(0,5);
+  h+='<h3>뉴스</h3>';
+  if(pn.length)h+='<div class="card">'+pn.map(nrow).join('')+'</div>';
+  else h+='<div class="mut">최근 기사 중 이 선수와 연결된 뉴스가 없습니다.</div>';
   h+='<h3>최근 경기</h3>';
   if(p.log&&p.log.length){
     if(p.log_stale)h+='<div class="sub">이번 수집에서 실패해 이전 기록을 보여 줍니다.</div>';
@@ -468,7 +535,7 @@ function closeM(){S.open=null;$('#modal').hidden=true;}
 /* ---------- 공통 ---------- */
 function render(){
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.id===S.tab);});
-  var v=S.tab==='sched'?viewSched():S.tab==='players'?viewPlayers():S.tab==='inj'?viewInj():viewMine();
+  var v=S.tab==='sched'?viewSched():S.tab==='players'?viewPlayers():S.tab==='news'?viewNews():S.tab==='inj'?viewInj():viewMine();
   $('#main').innerHTML=v;
 }
 document.addEventListener('click',function(e){
@@ -485,6 +552,8 @@ document.addEventListener('click',function(e){
     if(S.tab==='players'&&$('#plist'))$('#plist').innerHTML=plistHtml();else render();
     if(S.open)openP(S.open);
   }
+  else if(a==='nf'){S.nf=id;render();}
+  else if(a==='hotmore'){S.hotAll=!S.hotAll;render();}
   else if(a==='mine'){S.onlyMine=!S.onlyMine;render();}
   else if(a==='team'){S.openTeams[id]=!S.openTeams[id];render();}
   else if(a==='expand'){(D.injuries||[]).forEach(function(i){S.openTeams[i.team||'?']=true;});render();}
@@ -496,7 +565,10 @@ document.addEventListener('input',function(e){
   if(e.target.id==='q'){S.q=e.target.value;$('#plist').innerHTML=plistHtml();}
   if(e.target.id==='iq'){S.iq=e.target.value;$('#ilist').innerHTML=ilistHtml();}
 });
-fetch('data.json?t='+Date.now()).then(function(r){return r.json();}).then(init).catch(function(err){
+var exP=fetch('extra.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('extra '+r.status);return r.json();}).catch(function(){return null;});
+fetch('data.json?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
+  return exP.then(function(x){EX=x||{};init(d);});
+}).catch(function(err){
   $('#upd').textContent='데이터를 불러오지 못했습니다: '+err;
 });
 })();
