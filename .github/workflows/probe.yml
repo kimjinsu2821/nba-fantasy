@@ -16,17 +16,13 @@ jobs:
       - name: 필요한 도구 설치
         run: pip install requests
 
-      - name: Yahoo 점검 실행
-        run: python scripts/probe_yahoo.py
-
-      - name: 결과 화면에 출력
-        if: always()
-        run: cat report.txt || echo "report.txt 없음"
+      - name: Yahoo 구조 점검 실행
+        run: python scripts/probe_structure.py
 
       - name: 결과 파일 저장
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: report
-          path: report.txt
+          name: probe
+          path: probe/
           if-no-files-found: warn
