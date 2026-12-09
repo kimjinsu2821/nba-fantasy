@@ -1,4 +1,4 @@
-"""추가 수집: 선수 사진, 뉴스, 요즘 뜨는 선수를 모아 docs/extra.json 에 저장합니다.
+"""추가 수집: 선수 사진, 뉴스(한국어 번역 포함), 부상 소식, 요즘 뜨는 선수를 모아 docs/extra.json 에 저장합니다.
 기존 collect.py 와 완전히 따로 돌아가므로, 여기서 실패해도 일정/부상/스탯 데이터에는 영향이 없습니다.
 섹션별로 실패하면 이전에 저장해 둔 값을 그대로 유지합니다."""
 import datetime
@@ -64,6 +64,93 @@ def load_json(path):
             return json.load(f)
     except Exception:
         return None
+
+
+
+# ---------------------------------------------------------------- 번역
+TR_CACHE = {}
+TR_STATE = {"fail_streak": 0, "off": False, "ok": 0, "fail": 0, "cached": 0, "t0": None}
+TR_BUDGET_SEC = 420
+
+
+def _has_hangul(s):
+    return any("\uac00" <= c <= "\ud7a3" for c in s)
+
+
+def _tr_google(text):
+    r = requests.get("https://translate.googleapis.com/translate_a/single",
+                     params={"client": "gtx", "sl": "en", "tl": "ko", "dt": "t", "q": text},
+                     headers={"User-Agent": UA}, timeout=20)
+    if r.status_code != 200:
+        raise RuntimeError("google HTTP %s" % r.status_code)
+    j = r.json()
+    out = "".join(seg[0] for seg in j[0] if seg and seg[0])
+    if not out.strip():
+        raise RuntimeError("google 빈 결과")
+    return out.strip()
+
+
+def _tr_mymemory(text):
+    r = requests.get("https://api.mymemory.translated.net/get",
+                     params={"q": text[:450], "langpair": "en|ko"},
+                     headers={"User-Agent": UA}, timeout=20)
+    if r.status_code != 200:
+        raise RuntimeError("mymemory HTTP %s" % r.status_code)
+    j = r.json()
+    out = ((j.get("responseData") or {}).get("translatedText") or "").strip()
+    if not out or "MYMEMORY" in out.upper() or not _has_hangul(out):
+        raise RuntimeError("mymemory 결과 이상")
+    return out
+
+
+def translate(text):
+    """영어 -> 한국어. 실패하면 빈 문자열(화면에서는 영어 원문을 그대로 보여 줍니다)."""
+    text = (text or "").strip()
+    if not text:
+        return ""
+    if text in TR_CACHE:
+        TR_STATE["cached"] += 1
+        return TR_CACHE[text]
+    if TR_STATE["off"]:
+        return ""
+    if TR_STATE["t0"] is None:
+        TR_STATE["t0"] = time.time()
+    if time.time() - TR_STATE["t0"] > TR_BUDGET_SEC:
+        TR_STATE["off"] = True
+        log("번역: 시간 제한(%d초)에 도달해 나머지는 영어로 둡니다" % TR_BUDGET_SEC)
+        return ""
+    last = None
+    for fn in (_tr_google, _tr_mymemory):
+        try:
+            out = fn(text)
+            TR_CACHE[text] = out
+            TR_STATE["ok"] += 1
+            TR_STATE["fail_streak"] = 0
+            time.sleep(0.25)
+            return out
+        except Exception as e:
+            last = "%s: %s" % (type(e).__name__, e)
+            time.sleep(1)
+    TR_STATE["fail"] += 1
+    TR_STATE["fail_streak"] += 1
+    if TR_STATE["fail"] <= 3:
+        log("번역 실패 예시: %s" % last)
+    if TR_STATE["fail_streak"] >= 6:
+        TR_STATE["off"] = True
+        log("번역: 연속 실패 6회로 중단합니다(나머지는 영어로 둡니다)")
+    return ""
+
+
+def build_tr_cache(old):
+    """이전 결과에 있는 번역은 다시 번역하지 않습니다."""
+    for n in old.get("news", []) or []:
+        if n.get("t") and n.get("tk"):
+            TR_CACHE[n["t"]] = n["tk"]
+        if n.get("x") and n.get("xk"):
+            TR_CACHE[n["x"]] = n["xk"]
+    for k, v in (old.get("inj") or {}).items():
+        if v.get("c") and v.get("ck"):
+            TR_CACHE[v["c"]] = v["ck"]
 
 
 # ---------------------------------------------------------------- 사진
@@ -189,6 +276,15 @@ def collect_news(known_keys, espn_names):
     for it in uniq:
         it["x"] = it["x"][:160]
     log("뉴스: %d건 (선수 연결된 기사 %d건)" % (len(uniq), sum(1 for i in uniq if i["p"])))
+    for it in uniq:
+        tk = translate(it["t"])
+        if tk:
+            it["tk"] = tk
+        if it["x"]:
+            xk = translate(it["x"])
+            if xk:
+                it["xk"] = xk
+    log("뉴스 번역: 제목 %d/%d건" % (sum(1 for i in uniq if i.get("tk")), len(uniq)))
     return uniq
 
 
@@ -249,9 +345,53 @@ def collect_hot():
     raise RuntimeError("모든 방식 실패(위 '인기 시도' 줄 참고)")
 
 
+
+# ---------------------------------------------------------------- 부상 소식
+def _walk_injuries(node, out):
+    if isinstance(node, dict):
+        if isinstance(node.get("athlete"), dict) and (node.get("shortComment") or node.get("longComment")):
+            out.append(node)
+        for v in node.values():
+            _walk_injuries(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            _walk_injuries(v, out)
+
+
+def collect_injuries():
+    j = get(ESPN + "/injuries").json()
+    rows = []
+    _walk_injuries(j, rows)
+    log("부상 소식: ESPN 원본 %d건" % len(rows))
+    if not rows:
+        raise RuntimeError("ESPN 부상 소식을 한 건도 못 가져옴")
+    out = {}
+    for r in rows:
+        a = r.get("athlete") or {}
+        name = a.get("displayName") or a.get("fullName")
+        if not name:
+            continue
+        text = strip_html(r.get("shortComment") or r.get("longComment") or "")[:400]
+        if not text:
+            continue
+        key = norm(name)
+        d = to_iso(r.get("date"))
+        cur = out.get(key)
+        if cur and cur["d"] >= d:
+            continue
+        out[key] = {"c": text, "d": d, "st": strip_html(str(r.get("status") or ""))}
+    for key, v in out.items():
+        ck = translate(v["c"])
+        if ck:
+            v["ck"] = ck
+    log("부상 소식: 선수 %d명, 번역 %d명" % (len(out), sum(1 for v in out.values() if v.get("ck"))))
+    return out
+
+
 # ---------------------------------------------------------------- 실행
 def main():
     old = load_json(OUT) or {}
+    build_tr_cache(old)
     data = load_json("docs/data.json") or {}
     known = set(p.get("key") for p in data.get("players", []) if p.get("key"))
     status = {}
@@ -281,6 +421,23 @@ def main():
         log("인기 실패: %s" % e)
         res["hot"] = old.get("hot", [])
         status["hot"] = "이전값 유지: %s" % e
+
+    try:
+        res["inj"] = collect_injuries()
+        status["inj"] = "ok"
+    except Exception as e:
+        log("부상 소식 실패: %s" % e)
+        res["inj"] = old.get("inj", {})
+        status["inj"] = "이전값 유지: %s" % e
+
+    tot = TR_STATE["ok"] + TR_STATE["fail"] + TR_STATE["cached"]
+    log("번역 요약: 새로 번역 %d, 이전 번역 재사용 %d, 실패 %d" % (TR_STATE["ok"], TR_STATE["cached"], TR_STATE["fail"]))
+    if TR_STATE["fail"] == 0 and not TR_STATE["off"]:
+        status["tr"] = "ok"
+    elif TR_STATE["ok"] + TR_STATE["cached"] > 0:
+        status["tr"] = "일부만 번역됨(나머지는 영어)"
+    else:
+        status["tr"] = "번역 실패(영어로 표시)"
 
     now = datetime.datetime.now(datetime.timezone.utc)
     res["generated_utc"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")
