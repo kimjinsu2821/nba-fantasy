@@ -1,0 +1,29 @@
+name: 결장 수혜 선수 수집
+on:
+  workflow_dispatch:
+concurrency:
+  group: collect-splits
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install requests
+      - run: python scripts/collect_splits.py
+      - name: 결과 저장
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add docs/splits.json data/box_cache.json data/splits_report.txt
+          git commit -m "결장 수혜 선수 데이터 갱신" || echo "변경 없음"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 5
+          done
