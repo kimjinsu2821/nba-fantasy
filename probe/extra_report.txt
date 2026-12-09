@@ -1,0 +1,64 @@
+
+===== A. Yahoo 선수 페이지 사진 =====
+HTTP 200, 길이 617545
+og:image: <meta property="og:image" content="https://sports.yahoo.com/assets/og/player/nba/6014/"/>
+headshot 비슷한 이미지 주소 11개
+  https://s.yimg.com/iu/api/res/1.2/7Ge2O2hk.UkqYvIpcjyl7w--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTE2MDt3PTE2MA--/https://s.yimg.com/xe/i/us/sp/v/nba_cutout/players_l/10162026/6014.1.png\
+  https://s.yimg.com/iu/api/res/1.2/Gjxls8hrOMD.ATu5YqUelg--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTgwO3c9ODA-/https://s.yimg.com/cv/apiv2/default/nba/20181218/500x500/thunder_wbgs.png\
+  https://s.yimg.com/iu/api/res/1.2/K6AZY0QKTomIMCQzwVQY4Q--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTgwO3c9ODA-/https://s.yimg.com/cv/apiv2/default/nba/20181218/500x500/thunder_s.png\
+  https://s.yimg.com/iu/api/res/1.2/uyXl5ufB4HLMFHYqjZnc4A--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTgwO3c9ODA-/https://s.yimg.com/cv/apiv2/default/nba/20181226/500x500/pelicans_wbg.png\
+  https://s.yimg.com/iu/api/res/1.2/eTC_IYkndCyXU1IXCo9Hfw--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTgwO3c9ODA-/https://s.yimg.com/cv/apiv2/default/nba/20181226/500x500/pelicans.png\
+  https://s.yimg.com/iu/api/res/1.2/7Ge2O2hk.UkqYvIpcjyl7w--~B/YXBwaWQ9c2hhcmVkO2ZpPWZpbGw7cT03NTtoPTE2MDt3PTE2MA--/https://s.yimg.com/xe/i/us/sp/v/nba_cutout/players_l/10162026/6014.1.png
+
+===== B. Yahoo 뉴스 링크 / RSS =====
+https://sports.yahoo.com/nba/players/6014/news/ -> HTTP 200, 길이 1077812
+  뉴스처럼 보이는 링크 5개
+    https://sports.yahoo.com/nba/players/6014/news/
+    https://www.yahoo.com/news/
+    /nba/news/
+    https://sports.yahoo.com/news/
+    /nba/players/6014/news/
+https://sports.yahoo.com/nba/injuries/ -> HTTP 200, 길이 856161
+  뉴스처럼 보이는 링크 3개
+    https://www.yahoo.com/news/
+    /nba/news/
+    https://sports.yahoo.com/news/
+https://sports.yahoo.com/nba/rss.xml -> HTTP 200, 길이 438724
+    제목: 
+    제목: <![CDATA[Spurs fend off feisty Grizzlies to return to the Emirates Cup Final]]>
+    제목: <![CDATA[NBA Cup 2026 Finals set: San Antonio vs. Boston, Victor Wembanyama vs. Jayson Tatum]]>
+    제목: <![CDATA[Grizzlies F Isaiah Stewart confronts ref Tony Brothers after ejection from NBA Cup semifinal]]>
+
+===== C. ESPN 로스터 사진 =====
+HTTP 200
+선수 18명
+  Santi Aldama | id=4593125 | headshot=https://a.espncdn.com/i/headshots/nba/players/full/4593125.png
+  Tarik Biberovic | id=5148538 | headshot=https://a.espncdn.com/i/headshots/nba/players/full/5148538.png
+  Max Christie | id=4432582 | headshot=https://a.espncdn.com/i/headshots/nba/players/full/4432582.png
+사진 파일 접속: HTTP 200, image/png, 164246바이트
+
+===== D. ESPN 뉴스 =====
+HTTP 200
+기사 10개
+  2026-12-09T07:04:47Z | Toronto visits Milwaukee after Barnes' 54-point game | http://www.espn.com/nba/preview?gameId=401937112
+    관련 선수: []
+  2026-12-09T07:04:46Z | Los Angeles faces Houston, aims to stop home losing streak | http://www.espn.com/nba/preview?gameId=401937117
+    관련 선수: []
+  2026-12-09T07:04:45Z | Brooklyn hosts New Orleans on home skid | http://www.espn.com/nba/preview?gameId=401937110
+    관련 선수: []
+  2026-12-09T07:04:43Z | Curry leads Golden State against Denver after 47-point performance | http://www.espn.com/nba/preview?gameId=401937114
+    관련 선수: []
+
+===== E. ESPN 판타지 보유율(인기 순위) =====
+시즌 2027: HTTP 200, 길이 71474
+  선수 15명
+   Victor Wembanyama | 보유율 99.95 | 변화 0.0 | 추가율변화 97.63
+   Nikola Jokic | 보유율 99.94 | 변화 0.0 | 추가율변화 95.67
+   Shai Gilgeous-Alexander | 보유율 99.94 | 변화 0.0 | 추가율변화 94.02
+   Luka Doncic | 보유율 99.94 | 변화 0.0 | 추가율변화 93.75
+   Donovan Mitchell | 보유율 99.93 | 변화 0.0 | 추가율변화 92.75
+
+===== F. Yahoo 인기 선수/Trending =====
+https://basketball.fantasysports.yahoo.com/nba/players -> HTTP 200, 길이 837695, 'Trending' 포함=True, 'Add' 포함=False
+https://sports.yahoo.com/nba/players/ -> HTTP 200, 길이 589002, 'Trending' 포함=True, 'Add' 포함=False
+https://sports.yahoo.com/fantasy/basketball/ -> HTTP 404, 길이 632534, 'Trending' 포함=True, 'Add' 포함=False
