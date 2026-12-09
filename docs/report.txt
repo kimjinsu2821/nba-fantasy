@@ -1,0 +1,26 @@
+수집 시작(UTC) 2026-12-09T05:47:37+00:00 / 미국 동부 기준 오늘 2026-12-09
+[1] 일정
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 175경기, 시간 붙은 경기 157, 날짜 불일치 0
+    예시 2026-12-08: [{'away': 'BOS', 'home': 'ATL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-08', 'kst': '09:00', 'kst_date': '2026-12-09', 'state': 'post'}, {'away': 'SAS', 'home': 'MEM', 'src': 'yahoo', 'et': '21:30', 'et_date': '2026-12-08', 'kst': '11:30', 'kst_date': '2026-12-09', 'state': 'post'}]
+[2] 부상
+  부상: 팀 표 28개, 선수 110명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/8'}
+    예시: {'team': 'ATL', 'name': 'Luguentz Dort', 'key': 'luguentz dort', 'yid': '6254', 'pos': 'SF', 'status': 'Out (Shoulder)', 'date': '12/4'}
+    예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
+[3] 로스터(나이, 키, 몸무게)
+  로스터: 30/30팀 성공, 선수 527명
+    예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
+[4] 평균 스탯(Basketball-Reference)
+  선수 492명, 칸 이름: ['ranker', 'name_display', 'age', 'team_name_abbr', 'pos', 'games', 'games_started', 'mp_per_g', 'fg_per_g', 'fga_per_g', 'fg_pct', 'fg3_per_g', 'fg3a_per_g', 'fg3_pct', 'fg2_per_g', 'fg2a_per_g', 'fg2_pct', 'efg_pct', 'ft_per_g', 'fta_per_g', 'ft_pct', 'orb_per_g', 'drb_per_g', 'trb_per_g', 'ast_per_g', 'stl_per_g', 'blk_per_g', 'tov_per_g', 'pf_per_g', 'pts_per_g', 'awards']
+  로스터와 이름이 맞은 선수 461/492, 못 맞춘(15분 이상 뛰는) 선수 12명: ['Luka DonÄ\x8diÄ\x87', 'Nikola JokiÄ\x87', 'Alperen Å\x9eengÃ¼n', 'Nolan TraorÃ©', 'Egor DÃ«min', 'Moussa DiabatÃ©', 'Dennis SchrÃ¶der', 'Kasparas JakuÄ\x8dionis', 'Jusuf NurkiÄ\x87', 'A.J. Green']
+[5] 경기별 기록(Basketball-Reference)
+  WATCH에서 못 찾은 이름: ['Luka Doncic']
+  경기별 기록: 대상 61명, 성공 0명, 실패 61명
+    실패 Victor Wembanyama: pgl_basic 표 없음
+    실패 Luka DonÄiÄ: pgl_basic 표 없음
+    실패 Anthony Edwards: pgl_basic 표 없음
+    실패 Nikola JokiÄ: pgl_basic 표 없음
+    실패 Cooper Flagg: pgl_basic 표 없음
+    실패 Jamal Murray: pgl_basic 표 없음
+
+최종 상태: {'schedule': 'ok', 'injuries': 'ok', 'roster': 'ok', 'averages': 'ok', 'gamelog': 'fail'}
