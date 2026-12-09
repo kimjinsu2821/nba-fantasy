@@ -17,7 +17,7 @@ jobs:
         run: pip install requests
 
       - name: Yahoo 구조 점검 실행
-        run: python scripts/probe_structure.py
+        run: python scripts/probe_structure2.py
 
       - name: 결과 파일 저장
         if: always()
