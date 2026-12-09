@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NBA 판타지">
 <meta name="theme-color" content="#0d0d12">
-<title>NBA 판타지</title>
+<title>NBA 판타지 by 베찌</title>
 <style>
 :root{--bg:#0d0d12;--card:#17171f;--card2:#20202b;--fg:#f2f2f7;--mut:#8e8ea0;--bd:#2a2a36;--pri:#8a4dff;--pri2:#6001d2;--red:#ff5d6c;--amb:#ffb020;--grn:#3ddc84}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -80,10 +80,24 @@ a.nl{display:block;color:var(--fg);text-decoration:none;padding:11px 12px}
 .nl .m{font-size:11px;color:var(--mut);margin-top:5px}
 .up{color:var(--grn)}
 .rk{width:18px;text-align:center;color:var(--mut);font-size:12px;flex:none}
+.by{font-size:12px;font-weight:600;color:var(--mut);letter-spacing:0;margin-left:2px}
+.nl .og{font-size:11px;color:#6d6d80;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir+.ir{border-top:1px solid var(--bd)}
+.ir .row{cursor:pointer}
+.cv{color:var(--mut);transition:transform .15s;margin-left:2px}
+.cv.open{transform:rotate(90deg)}
+.ip{margin:0 12px 10px;padding:10px 12px;background:var(--card2);border-radius:10px;font-size:13px}
+.ip .hd{font-size:11px;color:var(--mut);margin-bottom:4px}
+.ip .tx{line-height:1.45}
+.ip .none{color:var(--mut)}
+.ip .old{margin-top:8px;color:var(--mut);font-size:12px}
+.ip .nl{padding:8px 0}
+.ip a.nl+a.nl{border-top:1px solid var(--bd)}
+.ip .btn{margin-top:10px;padding:6px 14px;font-size:13px}
 </style>
 </head>
 <body>
-<header><div id="title">NBA <b>판타지</b></div><div id="upd">불러오는 중...</div></header>
+<header><div id="title">NBA <b>판타지</b> <span class="by">by 베찌</span></div><div id="upd">불러오는 중...</div></header>
 <div id="warn"></div>
 <main id="main"></main>
 <nav id="tabs">
@@ -182,7 +196,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[];
 try{ROSTER=JSON.parse(localStorage.getItem('nbaRoster')||'[]');}catch(e){ROSTER=[];}
-var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},nf:'all',hotAll:false};
+var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false};
 function saveRoster(){try{localStorage.setItem('nbaRoster',JSON.stringify(ROSTER));}catch(e){}}
 
 function init(d){
@@ -220,7 +234,7 @@ function header(){
   var msg='';
   if(w.length)msg+='일부 데이터가 이전 값이거나 비어 있습니다 ('+w.join(', ')+'). ';
   var es=EX.status||{},ew=Object.keys(es).filter(function(k){return es[k]!=='ok';});
-  if(ew.length)msg+='사진·뉴스·인기 중 일부는 이전 값입니다. ';
+  if(ew.length)msg+='추가 수집(사진·뉴스·부상 소식·번역·인기) 중 일부가 이전 값이거나 완전하지 않습니다. ';
   if(hrs>36)msg+='데이터가 '+Math.floor(hrs)+'시간 전 것입니다. ';
   $('#warn').innerHTML=msg?'<div class="warn">'+esc(msg)+'</div>':'';
 }
@@ -379,7 +393,8 @@ function whoName(k){var p=PK[k];return p?(p.koName||p.name):capName(k);}
 function newsList(){return (EX.news||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;});}
 function nrow(n){
   var who=(n.p||[]).slice(0,4).map(function(k){return '<span class="tag">'+esc(whoName(k))+'</span>';}).join('');
-  return '<a class="nl" href="'+esc(n.l)+'" target="_blank" rel="noopener"><div class="t">'+esc(n.t)+'</div>'+(n.x?'<div class="nx">'+esc(n.x)+'</div>':'')+'<div class="m">'+esc(n.s||'')+' · '+kstDT(n.d)+' (한국시간) '+who+'</div></a>';
+  var tt=n.tk||n.t,xx=n.xk||n.x;
+  return '<a class="nl" href="'+esc(n.l)+'" target="_blank" rel="noopener"><div class="t">'+esc(tt)+'</div>'+(xx?'<div class="nx">'+esc(xx)+'</div>':'')+(n.tk&&n.tk!==n.t?'<div class="og">'+esc(n.t)+'</div>':'')+'<div class="m">'+esc(n.s||'')+' · '+kstDT(n.d)+' (한국시간) '+who+'</div></a>';
 }
 function nlistHtml(){
   var mine={};
@@ -399,7 +414,7 @@ function viewNews(){
   var fs=[['all','전체'],['linked','선수 연결'],['mine','내 로스터']];
   var h='<div class="seg">';
   fs.forEach(function(x){h+='<button class="'+(S.nf===x[0]?'on':'')+'" data-act="nf" data-id="'+x[0]+'">'+x[1]+'</button>';});
-  return h+'</div><div class="sub" style="margin-bottom:8px">Yahoo Sports와 ESPN의 NBA 최신 기사입니다. 제목이나 설명에 선수 이름이 있으면 그 선수와 연결합니다. 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
+  return h+'</div><div class="sub" style="margin-bottom:8px">Yahoo Sports와 ESPN의 NBA 최신 기사입니다. 제목이나 설명에 선수 이름이 있으면 그 선수와 연결합니다. 제목과 설명은 자동 번역이라 어색할 수 있고, 회색 글씨가 영어 원제목입니다. 선수 연결은 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 영어 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
 }
 function plistHtml(){
   var q=S.q.trim();
@@ -427,6 +442,33 @@ function viewPlayers(){
 }
 
 /* ---------- 부상 (팀별 접기/펼치기) ---------- */
+var INJW=/injur|surger|sidelin|ruled out|will miss|to miss|misses|missing|questionable|doubtful|day-to-day|strain|sprain|fractur|torn|tear|knee|ankle|hamstring|calf|achilles|concussion|\bmri\b|soreness|rehab|return|illness|bruise|contusion|groin|quad|oblique|thumb|wrist|shoulder|back spasm|load management/i;
+function injNews(key){
+  return newsList().filter(function(n){return (n.p||[]).indexOf(key)>=0&&INJW.test(n.t+' '+(n.x||''));}).slice(0,2);
+}
+function injPanel(i,withBtn){
+  var h='<div class="ip">';
+  if(!EX.inj){
+    return h+'<div class="none">부상 소식 데이터가 아직 없습니다. 추가 수집이 한 번 성공하면 나타납니다.</div></div>';
+  }
+  var e=EX.inj[i.key];
+  var news=injNews(i.key);
+  var fresh=!!(e&&e.d&&(Date.now()-new Date(e.d).getTime())<14*86400000);
+  if(fresh){
+    h+='<div class="hd">ESPN 부상 소식 · '+kstDT(e.d)+' (한국시간)'+(e.st?' · '+esc(e.st):'')+'</div><div class="tx">'+esc(e.ck||e.c)+'</div>';
+    if(e.ck&&e.ck!==e.c)h+='<div class="old" style="margin-top:4px">'+esc(e.c)+'</div>';
+  }
+  if(news.length){
+    h+='<div class="hd" style="margin-top:'+(fresh?'10':'0')+'px">관련 기사</div>'+news.map(nrow).join('');
+  }
+  if(!fresh&&!news.length){
+    h+='<div class="none">최근 부상 관련 소식이 없습니다.</div>';
+    if(e&&e.d)h+='<div class="old">마지막 소식 ('+kstDT(e.d)+'): '+esc(e.ck||e.c)+'</div>';
+  }
+  if(i.news)h+='<div style="margin-top:8px"><a class="lnk" style="margin-left:0" href="'+esc(i.news)+'" target="_blank" rel="noopener">Yahoo 부상 페이지 ›</a></div>';
+  if(withBtn&&PK[i.key])h+='<button class="btn" data-act="open" data-id="'+esc(PK[i.key].bbr)+'">선수 상세 보기</button>';
+  return h+'</div>';
+}
 function ilistHtml(){
   var q=S.iq.trim();
   var mine={};
@@ -454,9 +496,9 @@ function ilistHtml(){
         var p=PK[i.key]||{name:i.name,team:i.team,key:i.key};
         var cls=/^out/i.test(i.status)?'out':'dtd';
         var star=mine[i.key]?'★ ':'';
-        var act=PK[i.key]?' data-act="open" data-id="'+esc(PK[i.key].bbr)+'"':'';
+        var isOpen=!!S.openInj[i.key];
         var news=i.news?'<a class="lnk" href="'+esc(i.news)+'" target="_blank" rel="noopener">뉴스 ›</a>':'';
-        h+='<div class="row"'+act+'>'+avatar(p,38)+'<div class="grow"><div class="nm">'+star+esc(i.name)+' <span class="mut">'+esc(i.pos)+'</span></div><div class="sub">'+esc(i.date)+' 갱신'+news+'</div></div><span class="bd '+cls+'">'+esc(i.status)+'</span></div>';
+        h+='<div class="ir"><div class="row" data-act="inj" data-id="'+esc(i.key)+'">'+avatar(p,38)+'<div class="grow"><div class="nm">'+star+esc(i.name)+' <span class="mut">'+esc(i.pos)+'</span></div><div class="sub">'+esc(i.date)+' 갱신'+news+'</div></div><span class="bd '+cls+'">'+esc(i.status)+'</span><span class="cv'+(isOpen?' open':'')+'">›</span></div>'+(isOpen?injPanel(i,true):'')+'</div>';
       });
       h+='</div>';
     }
@@ -465,7 +507,7 @@ function ilistHtml(){
   return h;
 }
 function viewInj(){
-  return '<input id="iq" type="search" placeholder="선수·팀 검색" value="'+esc(S.iq)+'"><div class="seg"><button class="'+(S.onlyMine?'on':'')+'" data-act="mine">내 로스터만 보기</button><button data-act="expand">모두 펼치기</button><button data-act="collapse">모두 접기</button></div><div class="sub" style="margin-bottom:8px">팀을 누르면 부상 선수가 펼쳐집니다. Yahoo 부상 현황이고, 날짜는 상태가 바뀐 날입니다.</div><div id="ilist">'+ilistHtml()+'</div>';
+  return '<input id="iq" type="search" placeholder="선수·팀 검색" value="'+esc(S.iq)+'"><div class="seg"><button class="'+(S.onlyMine?'on':'')+'" data-act="mine">내 로스터만 보기</button><button data-act="expand">모두 펼치기</button><button data-act="collapse">모두 접기</button></div><div class="sub" style="margin-bottom:8px">팀을 누르면 부상 선수가 펼쳐지고, 선수를 누르면 최근 부상 소식이 나옵니다. 상태는 Yahoo 부상 현황(날짜는 상태가 바뀐 날), 소식은 ESPN 기준 자동 번역입니다.</div><div id="ilist">'+ilistHtml()+'</div>';
 }
 
 /* ---------- 내 로스터 ---------- */
@@ -494,7 +536,7 @@ function openP(id){
   h+='<div class="sub">'+esc(p.team)+' '+esc(TEAM_KO[p.team]||'')+' · '+esc(p.pos||'')+'</div></div></div>';
   h+='<div class="sub">나이 '+(p.age==null?'-':p.age)+' · 키 '+esc(p.ht||'-')+' · 몸무게 '+esc(p.wt||'-')+'</div>';
   if(i){
-    h+='<div style="margin:8px 0">'+injBadge(p)+' <span class="mut">'+esc(i.date)+' 갱신</span>'+(i.news?'<a class="lnk" href="'+esc(i.news)+'" target="_blank" rel="noopener">뉴스 ›</a>':'')+'</div>';
+    h+='<div style="margin:8px 0">'+injBadge(p)+' <span class="mut">'+esc(i.date)+' 갱신</span>'+'</div>'+injPanel({key:p.key,news:i.news},false);
   }
   h+='<div style="margin:10px 0"><button class="btn" data-act="star" data-id="'+esc(id)+'">'+(star?'★ 내 로스터에서 빼기':'☆ 내 로스터에 담기')+'</button></div>';
   var seasonObj={min:p.mpg,pts:p.pts,reb:p.reb,ast:p.ast,stl:p.stl,blk:p.blk,tpm:p.tpm,tov:p.tov,fg_pct:p.fg_pct,ft_pct:p.ft_pct};
@@ -555,6 +597,7 @@ document.addEventListener('click',function(e){
   else if(a==='nf'){S.nf=id;render();}
   else if(a==='hotmore'){S.hotAll=!S.hotAll;render();}
   else if(a==='mine'){S.onlyMine=!S.onlyMine;render();}
+  else if(a==='inj'){if(e.target.closest('a'))return;S.openInj[id]=!S.openInj[id];if($('#ilist'))$('#ilist').innerHTML=ilistHtml();else render();}
   else if(a==='team'){S.openTeams[id]=!S.openTeams[id];render();}
   else if(a==='expand'){(D.injuries||[]).forEach(function(i){S.openTeams[i.team||'?']=true;});render();}
   else if(a==='collapse'){S.openTeams={};render();}
