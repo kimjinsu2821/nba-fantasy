@@ -94,6 +94,32 @@ a.nl{display:block;color:var(--fg);text-decoration:none;padding:11px 12px}
 .ip .nl{padding:8px 0}
 .ip a.nl+a.nl{border-top:1px solid var(--bd)}
 .ip .btn{margin-top:10px;padding:6px 14px;font-size:13px}
+
+.bn{margin-bottom:10px}
+.bn.low{opacity:.55}
+.bn .row{cursor:pointer}
+.bn .sc{text-align:center;min-width:46px}
+.bn .sc b{display:block;font-size:18px;color:var(--grn)}
+.bn .sc span{font-size:10px;color:var(--mut)}
+.bn .meta{padding:0 12px 6px;font-size:12px;color:var(--mut);line-height:1.5}
+.bn .meta b{color:var(--fg)}
+.bn .zl{padding:0 12px 2px}
+.bn .tw{margin:2px 10px 10px;border-radius:8px;background:var(--card2)}
+.bt th,.bt td{padding:5px 5px;font-size:12px;min-width:40px}
+.bt td small{display:block;font-size:9px;color:var(--mut)}
+.bt th:first-child,.bt td:first-child{min-width:58px;background:var(--card2);text-align:left}
+.bt tr.dl td{font-weight:700}
+.bt td.g{color:var(--grn)}
+.bt td.r{color:var(--red)}
+.zc{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;margin:0 4px 4px 0;background:#12301f;color:var(--grn)}
+.zc.neg{background:#3a1a20;color:var(--red)}
+.zc.own{background:var(--card2);color:var(--amb)}
+.zc.lw{background:var(--card2);color:var(--mut)}
+.grph{margin:14px 0 6px;font-size:12px;color:var(--mut);font-weight:700}
+details.how{margin:6px 0 10px;font-size:12px;color:var(--mut);line-height:1.5}
+details.how summary{cursor:pointer;color:var(--fg);font-size:13px}
+.ip .bl{padding:6px 0;border-top:1px solid var(--bd)}
+.ip .bl b{color:var(--fg)}
 </style>
 </head>
 <body>
@@ -195,8 +221,9 @@ function ampm(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return hh+':'+m+(h<12?' AM':' PM');}
 
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[];
+var SP=null,SPK={},PAIRS=[],HOTM={};
 try{ROSTER=JSON.parse(localStorage.getItem('nbaRoster')||'[]');}catch(e){ROSTER=[];}
-var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false};
+var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
 function saveRoster(){try{localStorage.setItem('nbaRoster',JSON.stringify(ROSTER));}catch(e){}}
 
 function init(d){
@@ -221,6 +248,7 @@ function init(d){
     });
   });
   (D.injuries||[]).forEach(function(i){INJ[i.key]=i;});
+  buildSplits();
   computeHot();
   header();
   render();
@@ -236,6 +264,7 @@ function header(){
   var es=EX.status||{},ew=Object.keys(es).filter(function(k){return es[k]!=='ok';});
   if(ew.length)msg+='추가 수집(사진·뉴스·부상 소식·번역·인기) 중 일부가 이전 값이거나 완전하지 않습니다. ';
   if(hrs>36)msg+='데이터가 '+Math.floor(hrs)+'시간 전 것입니다. ';
+  if(SP&&SP.updated){var sh=(Date.now()-new Date(SP.updated).getTime())/3600000;if(sh>48)msg+='결장 수혜 데이터가 '+Math.floor(sh)+'시간 전 것입니다. ';}
   $('#warn').innerHTML=msg?'<div class="warn">'+esc(msg)+'</div>':'';
 }
 function computeHot(){
@@ -466,6 +495,7 @@ function injPanel(i,withBtn){
     if(e&&e.d)h+='<div class="old">마지막 소식 ('+kstDT(e.d)+'): '+esc(e.ck||e.c)+'</div>';
   }
   if(i.news)h+='<div style="margin-top:8px"><a class="lnk" style="margin-left:0" href="'+esc(i.news)+'" target="_blank" rel="noopener">Yahoo 부상 페이지 ›</a></div>';
+  h+=benBlock(i);
   if(withBtn&&PK[i.key])h+='<button class="btn" data-act="open" data-id="'+esc(PK[i.key].bbr)+'">선수 상세 보기</button>';
   return h+'</div>';
 }
@@ -506,8 +536,157 @@ function ilistHtml(){
   });
   return h;
 }
-function viewInj(){
+function viewInjList(){
   return '<input id="iq" type="search" placeholder="선수·팀 검색" value="'+esc(S.iq)+'"><div class="seg"><button class="'+(S.onlyMine?'on':'')+'" data-act="mine">내 로스터만 보기</button><button data-act="expand">모두 펼치기</button><button data-act="collapse">모두 접기</button></div><div class="sub" style="margin-bottom:8px">팀을 누르면 부상 선수가 펼쳐지고, 선수를 누르면 최근 부상 소식이 나옵니다. 상태는 Yahoo 부상 현황(날짜는 상태가 바뀐 날), 소식은 ESPN 기준 자동 번역입니다.</div><div id="ilist">'+ilistHtml()+'</div>';
+}
+
+/* ---------- 결장 시 수혜 선수 ---------- */
+var ESPN2APP={NO:'NOP',GS:'GSW',UTAH:'UTA',NY:'NYK',SA:'SAS',WSH:'WAS',PHX:'PHO',BKN:'BRK',CHA:'CHO'};
+var BCATS=[['min','출전'],['fg','FG%'],['ft','FT%'],['tpm','3점'],['pts','득점'],['reb','리바'],['ast','어시'],['stl','스틸'],['blk','블락'],['to','TO']];
+var BSORT=[['score','종합'],['pts','득점'],['reb','리바'],['ast','어시'],['tpm','3점'],['stl','스틸'],['blk','블락'],['fg','야투%'],['ft','자유투%'],['to','턴오버']];
+var ZLAB={pts:'득점',reb:'리바',ast:'어시',stl:'스틸',blk:'블락',tpm:'3점',fg:'야투율',ft:'자유투율'};
+function appTeam(a){return ESPN2APP[a]||a||'';}
+function buildSplits(){
+  SPK={};PAIRS=[];HOTM={};
+  (EX.hot||[]).forEach(function(h){HOTM[h.key]=h;});
+  if(!SP||!SP.players)return;
+  var low=(SP.thresholds&&SP.thresholds.lowSample)||3;
+  Object.keys(SP.players).forEach(function(id){
+    var x=SP.players[id];
+    x.key=norm(x.name);
+    x.tm=appTeam(x.team);
+    SPK[x.key]=x;
+    var yi=INJ[x.key];
+    x.yout=!!(yi&&/^out/i.test(yi.status));
+    x.now=(x.missedStreak||0)>=1||x.yout;
+    (x.beneficiaries||[]).forEach(function(b){
+      if(!(b.score>=1))return;
+      PAIRS.push({x:x,b:b,bk:norm(b.name),low:!!x.lowSample||b.nWithout<low});
+    });
+  });
+}
+function bsign(v,d){if(v==null||isNaN(v))return '-';var t=Number(v).toFixed(d===undefined?1:d);return (v>0?'+':'')+t;}
+function bblk(blk,k){
+  if(k==='fg')return [blk.fgp,blk.fga];
+  if(k==='ft')return [blk.ftp,blk.fta];
+  return [blk[k],null];
+}
+function benTable(b){
+  var z=b.z||{};
+  var h='<div class="tw bt"><table><thead><tr><th></th>'+BCATS.map(function(c){return '<th>'+c[1]+'</th>';}).join('')+'</tr></thead><tbody>';
+  [['뛸 때',b.with],['빠졌을 때',b.without]].forEach(function(r){
+    h+='<tr><td>'+r[0]+'</td>'+BCATS.map(function(c){
+      var v=bblk(r[1],c[0]);
+      return '<td>'+f(v[0],1)+(v[1]!=null?'<small>'+f(v[1],1)+'시도</small>':'')+'</td>';
+    }).join('')+'</tr>';
+  });
+  h+='<tr class="dl"><td>변화</td>'+BCATS.map(function(c){
+    var a=bblk(b.with,c[0])[0],w=bblk(b.without,c[0])[0];
+    var d=(a==null||w==null)?null:w-a;
+    var cls='';
+    if(c[0]==='min')cls=d>=3?' g':'';
+    else{var zz=z[c[0]];if(zz>=0.05)cls=' g';else if(zz<=-0.05)cls=' r';}
+    return '<td class="'+cls.trim()+'">'+bsign(d,1)+'</td>';
+  }).join('')+'</tr>';
+  return h+'</tbody></table></div>';
+}
+function zchips(b){
+  var z=b.z||{};
+  var arr=Object.keys(z).map(function(k){return [k,z[k]];});
+  var pos=arr.filter(function(a){return a[1]>=0.3;}).sort(function(a,c){return c[1]-a[1];}).slice(0,3);
+  var neg=arr.filter(function(a){return a[1]<=-0.3;}).sort(function(a,c){return a[1]-c[1];}).slice(0,2);
+  var h='';
+  pos.forEach(function(a){h+='<span class="zc">'+(a[0]==='to'?'턴오버 감소':ZLAB[a[0]]+' 상승')+'</span>';});
+  neg.forEach(function(a){h+='<span class="zc neg">'+(a[0]==='to'?'턴오버 증가':ZLAB[a[0]]+' 하락')+'</span>';});
+  return h;
+}
+function benCard(r){
+  var b=r.b,x=r.x;
+  var p=PK[r.bk];
+  var pp=p||{name:b.name,team:x.tm,key:r.bk};
+  var px=PK[x.key];
+  var xn=(px&&px.koName)?px.koName:x.name;
+  var st;
+  if(x.missedStreak>0)st='결장 중 · 연속 '+x.missedStreak+'경기';
+  else if(x.yout)st='결장 중 · Yahoo '+((INJ[x.key]||{}).status||'Out');
+  else st='최근 경기 출전 · 복귀';
+  var hm=HOTM[r.bk];
+  var chips=zchips(b);
+  if(r.low)chips='<span class="zc lw">표본 부족</span>'+chips;
+  if(hm&&hm.owned!=null)chips+='<span class="zc own">보유율 '+f(hm.owned,1)+'%'+(hm.change!=null?' ('+bsign(hm.change,1)+')':'')+'</span>';
+  var attrs=p?' data-act="open" data-id="'+esc(p.bbr)+'"':'';
+  return '<div class="card bn'+(r.low?' low':'')+'"><div class="row"'+attrs+'>'+avatar(pp,40)+
+    '<div class="grow"><div class="nm">'+esc(b.name)+(p&&p.koName?' <span class="mut">'+esc(p.koName)+'</span>':'')+injBadge(pp)+'</div>'+
+    '<div class="sub"><span class="tag">'+esc(x.tm||x.team)+'</span>'+esc(xn)+' 결장 시 · 표본 '+b.nWithout+'경기</div></div>'+
+    '<div class="sc"><b>+'+f(b.score,1)+'</b><span>종합</span></div></div>'+
+    '<div class="meta">'+esc(xn)+': '+st+' · 평균 '+f(x.avgMin,1)+'분<br>출전 <b>'+f(b.with.min,1)+' → '+f(b.without.min,1)+'분</b> ('+bsign(b.gainMin,1)+')</div>'+
+    (chips?'<div class="zl">'+chips+'</div>':'')+benTable(b)+'</div>';
+}
+function benFilter(){
+  var q=S.bq.trim();
+  var L=PAIRS.filter(function(r){
+    if(r.low&&!S.blow)return false;
+    if(S.bnow&&!r.x.now)return false;
+    if(S.bsort!=='score'&&!((r.b.z||{})[S.bsort]>0.05))return false;
+    if(q){
+      var pb=PK[r.bk],px=PK[r.x.key];
+      var qn=norm(q);
+      var ok=(pb&&matchP(pb,q))||(px&&matchP(px,q))||(qn&&(norm(r.b.name).indexOf(qn)>=0||norm(r.x.name).indexOf(qn)>=0))||(r.x.tm||'').toLowerCase()===q.toLowerCase();
+      if(!ok)return false;
+    }
+    return true;
+  });
+  function val(r){return S.bsort==='score'?r.b.score:(r.b.z||{})[S.bsort];}
+  L.sort(function(a,c){
+    if(a.low!==c.low)return a.low?1:-1;
+    if(a.x.now!==c.x.now)return a.x.now?-1:1;
+    return (val(c)||0)-(val(a)||0);
+  });
+  return L;
+}
+function benListHtml(){
+  var L=benFilter();
+  if(!L.length)return '<div class="mut" style="padding:14px 0">조건에 맞는 수혜 선수가 없습니다. 위에서 "최근 복귀 포함 전체"나 "표본 부족 포함"을 눌러 보세요.</div>';
+  var h='',last=-1,shown=L.slice(0,S.bmax);
+  shown.forEach(function(r){
+    var g=r.low?2:(r.x.now?0:1);
+    if(g!==last){
+      h+='<div class="grph">'+(g===0?'지금 결장 중인 선수의 대체자':g===1?'최근 경기에 출전한 선수(복귀)의 대체자 · 지금은 효과가 줄었을 수 있음':'표본 부족 · 참고용')+'</div>';
+      last=g;
+    }
+    h+=benCard(r);
+  });
+  if(L.length>shown.length)h+='<button class="btn" style="width:100%;margin:6px 0 10px" data-act="bmore">더 보기 ('+(L.length-shown.length)+'건 남음)</button>';
+  return h;
+}
+function viewBen(){
+  if(!SP)return '<div class="mut" style="padding:16px 0">결장 수혜 데이터(splits.json)를 아직 불러오지 못했습니다. GitHub Actions의 "결장 수혜 선수 수집"이 한 번 성공하면 나타납니다.</div>';
+  var m=SP.meta||{};
+  var lg=m.lastGame?(m.lastGame.slice(4,6)*1)+'/'+(m.lastGame.slice(6,8)*1):'-';
+  var h='<div class="sub" style="margin-bottom:8px">ESPN 박스스코어 '+(m.games||0)+'경기 · 마지막 경기 '+lg+' (미국 날짜) · 갱신 '+kstDT(SP.updated)+' (한국시간)</div>';
+  h+='<input id="bq" type="search" placeholder="선수·팀 검색 (빠진 선수 또는 수혜 선수)" value="'+esc(S.bq)+'">';
+  h+='<div class="seg"><button class="'+(S.bnow?'on':'')+'" data-act="bnow" data-id="1">지금 결장 중</button><button class="'+(!S.bnow?'on':'')+'" data-act="bnow" data-id="0">최근 복귀 포함 전체</button><button class="'+(S.blow?'on':'')+'" data-act="blow">표본 부족 포함</button></div>';
+  h+='<div class="chips">'+BSORT.map(function(c){return '<button class="chip'+(S.bsort===c[0]?' on':'')+'" data-act="bsort" data-id="'+c[0]+'">'+c[1]+'</button>';}).join('')+'</div>';
+  h+='<details class="how"><summary>보는 방법</summary>핵심 선수(평균 22분 이상)가 뛴 경기와 빠진 경기에서 같은 팀 선수의 기록을 비교한 값입니다. 결장 사유는 구분하지 않고 경기에 뛰지 않았으면 결장으로 봅니다. 표의 변화 줄은 초록이 좋아진 항목, 빨강이 나빠진 항목입니다. 턴오버는 줄어들수록 초록이고, FG%와 FT%는 시도 수를 반영해 색을 정합니다. 종합 점수는 9개 항목의 변화를 합친 값입니다. 점수 1.0 미만은 숨기고, 결장 표본이 3경기 미만이면 "표본 부족"으로 따로 둡니다. 정렬 칩을 누르면 그 항목이 좋아진 선수만 그 항목 순으로 보입니다. 보유율은 ESPN 인기 상위 선수만 표시됩니다.</details>';
+  h+='<div id="blist">'+benListHtml()+'</div>';
+  return h;
+}
+function benBlock(i){
+  var sx=SPK[i.key];
+  if(!sx||sx.lowSample)return '';
+  var low=(SP.thresholds&&SP.thresholds.lowSample)||3;
+  var top=(sx.beneficiaries||[]).filter(function(b){return b.score>=1&&b.nWithout>=low;}).slice(0,3);
+  if(!top.length)return '';
+  var h='<div class="hd" style="margin-top:10px">결장 시 수혜 선수 (결장 '+sx.absent+'경기 기준)</div>';
+  top.forEach(function(b){
+    h+='<div class="bl"><b>'+esc(b.name)+'</b> · 출전 '+f(b.with.min,1)+' → '+f(b.without.min,1)+'분 · 종합 +'+f(b.score,1)+'<div style="margin-top:4px">'+zchips(b)+'</div></div>';
+  });
+  h+='<button class="btn" style="margin-top:8px" data-act="goben" data-id="'+esc(i.key)+'">9개 항목 자세히</button>';
+  return h;
+}
+function viewInj(){
+  var seg='<div class="seg"><button class="'+(S.im==='list'?'on':'')+'" data-act="im" data-id="list">부상 현황</button><button class="'+(S.im==='ben'?'on':'')+'" data-act="im" data-id="ben">결장 시 수혜 선수</button></div>';
+  return seg+(S.im==='ben'?viewBen():viewInjList());
 }
 
 /* ---------- 내 로스터 ---------- */
@@ -601,16 +780,24 @@ document.addEventListener('click',function(e){
   else if(a==='team'){S.openTeams[id]=!S.openTeams[id];render();}
   else if(a==='expand'){(D.injuries||[]).forEach(function(i){S.openTeams[i.team||'?']=true;});render();}
   else if(a==='collapse'){S.openTeams={};render();}
+  else if(a==='im'){S.im=id;render();window.scrollTo(0,0);}
+  else if(a==='bsort'){S.bsort=id;S.bmax=30;render();}
+  else if(a==='bnow'){S.bnow=(id==='1');S.bmax=30;render();}
+  else if(a==='blow'){S.blow=!S.blow;S.bmax=30;render();}
+  else if(a==='bmore'){S.bmax+=30;if($('#blist'))$('#blist').innerHTML=benListHtml();}
+  else if(a==='goben'){var gi=INJ[id];S.im='ben';S.bq=gi?gi.name:'';S.bnow=false;S.blow=false;S.bsort='score';S.bmax=30;S.tab='inj';render();window.scrollTo(0,0);}
   else if(a==='closebtn'){closeM();}
   else if(a==='close'){if(e.target===t)closeM();}
 });
 document.addEventListener('input',function(e){
   if(e.target.id==='q'){S.q=e.target.value;$('#plist').innerHTML=plistHtml();}
+  if(e.target.id==='bq'){S.bq=e.target.value;S.bmax=30;if($('#blist'))$('#blist').innerHTML=benListHtml();}
   if(e.target.id==='iq'){S.iq=e.target.value;$('#ilist').innerHTML=ilistHtml();}
 });
 var exP=fetch('extra.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('extra '+r.status);return r.json();}).catch(function(){return null;});
+var spP=fetch('splits.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('splits '+r.status);return r.json();}).catch(function(){return null;});
 fetch('data.json?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
-  return exP.then(function(x){EX=x||{};init(d);});
+  return Promise.all([exP,spP]).then(function(v){EX=v[0]||{};SP=v[1];init(d);});
 }).catch(function(err){
   $('#upd').textContent='데이터를 불러오지 못했습니다: '+err;
 });
