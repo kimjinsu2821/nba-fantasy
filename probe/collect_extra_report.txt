@@ -1,4 +1,7 @@
 사진: ESPN 529명, 보충 포함 543명
 뉴스: 60건 (선수 연결된 기사 25건)
-인기 실패: https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/2026/segments/0/leaguedefaults/3?view=kona_player_info -> HTTP 400
-상태: {"photos": "ok", "news": "ok", "hot": "이전값 유지: https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/2026/segments/0/leaguedefaults/3?view=kona_player_info -> HTTP 400"}
+인기 시도 2027/변화량순+무소속: HTTP 400 {"messages":["Filter: Limit request must be accompanied by a sort"],"details":[{"message":"Filter: Limit request must be accompanied by a sort","short
+인기 시도 2027/변화량순: HTTP 400 {"messages":["Filter: Limit request must be accompanied by a sort"],"details":[{"message":"Filter: Limit request must be accompanied by a sort","short
+인기 시도 2027/보유율순: 받은 선수 300명, 보유율 상승 132명
+인기: 시즌 2027, 방식 보유율순, 20명 채택
+상태: {"photos": "ok", "news": "ok", "hot": "ok"}
