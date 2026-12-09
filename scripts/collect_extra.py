@@ -193,36 +193,60 @@ def collect_news(known_keys, espn_names):
 
 
 # ---------------------------------------------------------------- 요즘 뜨는 선수
-def collect_hot():
-    flt = {"players": {"limit": 200,
-                       "sortPercentChange": {"sortPriority": 1, "sortAsc": False}}}
-    last = None
-    for season in (2027, 2026):
-        url = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/%d/"
-               "segments/0/leaguedefaults/3?view=kona_player_info" % season)
-        try:
-            j = get(url, headers={"x-fantasy-filter": json.dumps(flt)}).json()
-        except Exception as e:
-            last = e
+def _hot_rows(j):
+    rows = j.get("players", j) if isinstance(j, dict) else j
+    out = []
+    for e in rows or []:
+        p = e.get("player", {}) if isinstance(e, dict) else {}
+        o = p.get("ownership") or {}
+        name = p.get("fullName")
+        if not name:
             continue
-        rows = j.get("players", j) if isinstance(j, dict) else j
-        out = []
-        for e in rows:
-            p = e.get("player", {})
-            o = p.get("ownership") or {}
-            name = p.get("fullName")
-            if not name:
+        out.append({"key": norm(name), "name": name,
+                    "owned": round(o.get("percentOwned", 0) or 0, 2),
+                    "change": round(o.get("percentChange", 0) or 0, 2)})
+    return out
+
+
+def collect_hot():
+    base = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/%d/"
+            "segments/0/leaguedefaults/3?view=kona_player_info")
+    status_free = {"value": ["FREEAGENT", "WAIVERS"]}
+    variants = [
+        ("변화량순+무소속", {"players": {"filterStatus": status_free, "limit": 100,
+                                    "sortPercentChange": {"sortPriority": 1, "sortAsc": False}}}),
+        ("변화량순", {"players": {"limit": 100,
+                               "sortPercentChange": {"sortPriority": 1, "sortAsc": False}}}),
+        ("보유율순", {"players": {"limit": 300,
+                              "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}}),
+        ("보유율순+무소속", {"players": {"filterStatus": status_free, "limit": 300,
+                                    "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}}),
+    ]
+    for season in (2027, 2026):
+        for label, flt in variants:
+            url = base % season
+            try:
+                r = requests.get(url, timeout=30, headers=dict(HEAD, **{
+                    "x-fantasy-filter": json.dumps(flt)}))
+            except Exception as e:
+                log("인기 시도 %d/%s: 접속 실패 %s" % (season, label, e))
                 continue
-            out.append({"key": norm(name), "name": name,
-                        "owned": round(o.get("percentOwned", 0) or 0, 2),
-                        "change": round(o.get("percentChange", 0) or 0, 2)})
-        up = [x for x in out if x["change"] > 0]
-        up.sort(key=lambda x: x["change"], reverse=True)
-        log("인기: 시즌 %d, 받은 선수 %d명, 보유율 상승 %d명" % (season, len(out), len(up)))
-        if up:
-            return up[:20]
-        last = RuntimeError("보유율이 오른 선수가 없음(정렬이 안 먹혔을 수 있음)")
-    raise last or RuntimeError("실패")
+            if r.status_code != 200:
+                log("인기 시도 %d/%s: HTTP %s %s" % (season, label, r.status_code,
+                                                  (r.text or "")[:150].replace("\n", " ")))
+                continue
+            try:
+                out = _hot_rows(r.json())
+            except Exception as e:
+                log("인기 시도 %d/%s: 해석 실패 %s" % (season, label, e))
+                continue
+            up = [x for x in out if x["change"] > 0]
+            up.sort(key=lambda x: x["change"], reverse=True)
+            log("인기 시도 %d/%s: 받은 선수 %d명, 보유율 상승 %d명" % (season, label, len(out), len(up)))
+            if up:
+                log("인기: 시즌 %d, 방식 %s, %d명 채택" % (season, label, min(20, len(up))))
+                return up[:20]
+    raise RuntimeError("모든 방식 실패(위 '인기 시도' 줄 참고)")
 
 
 # ---------------------------------------------------------------- 실행
