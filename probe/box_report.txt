@@ -1,0 +1,59 @@
+== 1. ESPN 스코어보드 (최근 7일) ==
+  20261209 HTTP 200 경기 0개
+  20261208 HTTP 200 경기 2개
+  20261207 HTTP 200 경기 4개
+  20261206 HTTP 200 경기 7개
+  20261205 HTTP 200 경기 2개
+  20261204 HTTP 200 경기 2개
+  20261203 HTTP 200 경기 3개
+  20261202 HTTP 200 경기 11개
+끝난 경기 합계: 31개 / 전체 31개
+
+== 2. ESPN 박스스코어 (summary) ==
+20261208 BOS @ ATL HTTP 200 크기 463574
+  최상위 키: ['boxscore', 'format', 'gameInfo', 'leaders', 'seasonseries', 'injuries', 'broadcasts', 'pickcenter', 'odds', 'againstTheSpread', 'header', 'news', 'plays', 'article', 'videos', 'wallclockAvailable', 'winprobability', 'meta', 'standings']
+  boxscore 키: ['teams', 'players']
+  팀 수: 2
+  [Boston Celtics] 선수 14명 / 결장(DNP 표시) 4명
+    표 항목: ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF', '+/-']
+    첫 선수 키: ['active', 'athlete', 'starter', 'didNotPlay', 'reason', 'ejected', 'stats']
+    첫 선수: Paul George ['34', '9', '3-15', '1-8', '2-2', '5', '3', '2', '3', '0', '0', '5', '5', '+19']
+    DNP 예: Chris Cenac Jr. 사유=COACH'S DECISION
+    DNP 예: Luka Garza 사유=COACH'S DECISION
+    DNP 예: Mike Conley 사유=COACH'S DECISION
+    DNP 예: Ron Harper Jr. 사유=COACH'S DECISION
+  [Atlanta Hawks] 선수 12명 / 결장(DNP 표시) 4명
+    표 항목: ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF', '+/-']
+    첫 선수 키: ['active', 'athlete', 'starter', 'didNotPlay', 'reason', 'ejected', 'stats']
+    첫 선수: Onyeka Okongwu ['37', '19', '7-15', '5-12', '0-0', '14', '8', '4', '0', '0', '4', '10', '2', '-6']
+    DNP 예: Dorian Finney-Smith 사유=COACH'S DECISION
+    DNP 예: Jalen Wilson 사유=COACH'S DECISION
+    DNP 예: Jock Landale 사유=COACH'S DECISION
+    DNP 예: RayJ Dennis 사유=COACH'S DECISION
+  'rosters' 포함: False
+  'injuries' 포함: True
+  'gameInfo' 포함: True
+  'header' 포함: True
+  injuries 예시: [{"team": {"id": "1", "uid": "s:40~l:46~t:1", "displayName": "Atlanta Hawks", "abbreviation": "ATL", "links": [{"href": "https://www.espn.com/nba/team/_/name/atl/atlanta-hawks", "text": "Clubhouse"}, {"href": "https://www.espn.com/nba/team/schedule/_/name/atl", "text": "Schedule"}], "logo": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png", "logos": [{"href": "https://a.espncdn.com/i/teamlogos/nba/500/atl.png", "width": 500, "height": 500, "alt": "", "rel": ["full", "default"], "lastUpdated": 
+
+== 3. ESPN 팀 일정 (필라델피아 id=20) ==
+HTTP 200 크기 1001564
+  경기 82개, 첫 키 ['id', 'date', 'name', 'shortName', 'season', 'seasonType', 'timeValid', 'competitions', 'links']
+
+== 4. Basketball-Reference 박스스코어 ==
+일정 HTTP 200 크기 282301
+  박스스코어 링크 88개
+샘플: https://www.basketball-reference.com/boxscores/202610310HOU.html
+HTTP 200 크기 475558
+  box-XXX-game-basic 표 수: 2
+  'Inactive' 문구 포함: True
+  Inactive 부분: Inactive:&nbsp; OKC &nbsp; Alex Caruso ,&nbsp; Chet Holmgren ,&nbsp; Thomas Sorber ,&nbsp; Nikola Topić ,&nbsp; Cason Wallace ,&nbsp; Jalen Williams &nbsp;&nbsp;&nbsp; HOU &nbsp; Quadir Copeland ,&nbsp; Julian Phillips &nbsp;&nbsp;&nbsp; Officials:&nbsp; Mark Lindsay , Sha'Rae Mitchell , Aaron Smith
+  Did Not Play 문구 포함: True
+
+== 5. Basketball-Reference 팀 수비/상대 기록 ==
+HTTP 200 크기 769306
+  표 id 'opponent-stats-per_game' 포함: False
+  표 id 'per_game-opponent' 포함: True
+  표 id 'advanced-team' 포함: True
+  표 id 'team-stats-per_game' 포함: False
+  페이지 표 id 목록: ['advanced-team', 'confs_standings_E', 'confs_standings_W', 'divs_standings_E', 'divs_standings_W', 'per_game-opponent', 'per_game-team', 'per_poss-opponent', 'per_poss-team', 'shooting-opponent', 'shooting-team', 'totals-opponent', 'totals-team']
