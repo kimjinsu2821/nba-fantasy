@@ -1,22 +1,22 @@
-수집 시작(UTC) 2026-12-09T09:03:02+00:00 / 미국 동부 기준 오늘 2026-12-09
+수집 시작(UTC) 2026-12-09T22:57:27+00:00 / 미국 동부 기준 오늘 2026-12-09
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 175경기, 시간 붙은 경기 157, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-09': 13, '2026-12-24': 5}
     예시 2026-12-08: [{'away': 'BOS', 'home': 'ATL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-08', 'kst': '09:00', 'kst_date': '2026-12-09', 'state': 'post'}, {'away': 'SAS', 'home': 'MEM', 'src': 'yahoo', 'et': '21:30', 'et_date': '2026-12-08', 'kst': '11:30', 'kst_date': '2026-12-09', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 28개, 선수 110명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/8'}
+  부상: 팀 표 28개, 선수 108명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/9'}
     예시: {'team': 'ATL', 'name': 'Luguentz Dort', 'key': 'luguentz dort', 'yid': '6254', 'pos': 'SF', 'status': 'Out (Shoulder)', 'date': '12/4'}
     예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 527명
+  로스터: 30/30팀 성공, 선수 526명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
   선수 492명
-  로스터와 이름이 맞은 선수 485/492, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
+  로스터와 이름이 맞은 선수 484/492, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
-    예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-04', 'opp': 'DAL', 'home': False, 'res': 'W, 129-122', 'min': 36.4, 'pts': 40, 'reb': 6, 'ast': 2, 'stl': 1, 'blk': 2, 'tov': 2, 'tpm': 3, 'fgm': 13, 'fga': 21, 'ftm': 11, 'fta': 13, 'fg_pct': 61.9, 'ft_pct': 84.6}, {'date': '2026-12-02', 'opp': 'TOR', 'home': True, 'res': 'W, 120-109', 'min': 35.0, 'pts': 34, 'reb': 11, 'ast': 5, 'stl': 2, 'blk': 2, 'tov': 2, 'tpm': 3, 'fgm': 11, 'fga': 19, 'ftm': 9, 'fta': 10, 'fg_pct': 57.9, 'ft_pct': 90.0}]
-    예시 평균: 시즌 {'g': 22, 'pts': 31.4, 'reb': 12.2, 'ast': 3.1, 'fg_pct': 54.1} / 최근10 {'n': 10, 'min': 32.6, 'pts': 32.8, 'reb': 12.8, 'ast': 3.5, 'stl': 1.8, 'blk': 2.9, 'tov': 2.3, 'tpm': 2.4, 'fg_pct': 53.9, 'ft_pct': 78.4}
+    예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-08', 'opp': 'MEM', 'home': False, 'res': 'W, 109-91', 'min': 34.5, 'pts': 35, 'reb': 14, 'ast': 1, 'stl': 0, 'blk': 3, 'tov': 4, 'tpm': 4, 'fgm': 11, 'fga': 24, 'ftm': 9, 'fta': 11, 'fg_pct': 45.8, 'ft_pct': 81.8}, {'date': '2026-12-04', 'opp': 'DAL', 'home': False, 'res': 'W, 129-122', 'min': 36.4, 'pts': 40, 'reb': 6, 'ast': 2, 'stl': 1, 'blk': 2, 'tov': 2, 'tpm': 3, 'fgm': 13, 'fga': 21, 'ftm': 11, 'fta': 13, 'fg_pct': 61.9, 'ft_pct': 84.6}]
+    예시 평균: 시즌 {'g': 23, 'pts': 31.6, 'reb': 12.3, 'ast': 3.0, 'fg_pct': 53.7} / 최근10 {'n': 10, 'min': 34.0, 'pts': 35.1, 'reb': 13.0, 'ast': 3.0, 'stl': 1.7, 'blk': 3.0, 'tov': 2.5, 'tpm': 2.8, 'fg_pct': 53.5, 'ft_pct': 79.3}
 
 최종 상태: {'schedule': 'ok', 'injuries': 'ok', 'roster': 'ok', 'averages': 'ok', 'gamelog': 'ok'}
