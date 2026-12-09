@@ -1,5 +1,7 @@
 name: 결장 수혜 선수 수집
 on:
+  schedule:
+    - cron: "0 8 * * *"
   workflow_dispatch:
 concurrency:
   group: collect-splits
