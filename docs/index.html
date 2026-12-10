@@ -1981,6 +1981,8 @@ document.addEventListener('click',function(e){
     if(id==='rise')F.rise=!F.rise;
     else if(id==='nx4')F.nx4=!F.nx4;
     else if(id==='low')F.low=!F.low;
+    else if(id==='hid')F.hid=!F.hid;
+    else if(id==='hi')F.hi=!F.hi;
     else if(id==='more')F.more=!F.more;
     else if(id.indexOf('pos:')===0)F.pos=id.slice(4);
     render();
@@ -2021,7 +2023,20 @@ document.addEventListener('input',function(e){
 });
 
 /* ---------- 4단계: 웨이버 추천 ---------- */
-S.wf={rise:false,nx4:false,pos:'',low:false,more:false};
+S.wf={rise:false,nx4:false,pos:'',low:false,more:false,hid:true,hi:false};
+function ownOf(p){
+  var m=EX&&EX.owned,n=(EX&&EX.owned_n)||0;
+  var hm=HOTM[p.key];
+  if(m&&n>=150){
+    var v=m[p.key];
+    if(v!=null)return {v:+v,known:true,cov:true};
+    if(hm&&hm.owned!=null)return {v:+hm.owned,known:true,cov:true};
+    var fl=+EX.owned_floor||0;
+    return {v:fl/2,known:false,cov:true,fl:fl};
+  }
+  if(hm&&hm.owned!=null)return {v:+hm.owned,known:true,cov:false};
+  return {v:null,known:false,cov:false};
+}
 function wvActive(){return RS.lists[RS.active];}
 function wvNeeds(ids){
   var ps=ids.map(function(id){return PB[id];}).filter(function(p){return p&&p.z&&p._ss;});
@@ -2056,7 +2071,7 @@ function wvCond(p){
 function wvCands(ids,needs){
   var mine={};
   allMineIds().forEach(function(id){mine[id]=1;});
-  var wk1=weekDates(1),skipOut=0,out=[];
+  var wk1=weekDates(1),skipOut=0,skipOwn=0,out=[];
   D.players.forEach(function(p){
     if(mine[p.bbr]||p._off||!p.z||!p._ss)return;
     if(p.g!=null&&p.g<(S.wf.low?3:8))return;
@@ -2065,7 +2080,9 @@ function wvCands(ids,needs){
     var yout=!!(yi&&/^out/i.test(yi.status));
     var cd=wvCond(p);
     if(yout||cd.out){skipOut++;return;}
-    var r={p:p,why:[],cd:cd,yi:yi};
+    var ow=ownOf(p);
+    if(!S.wf.hi&&ow.v!=null&&ow.known&&ow.v>=70){skipOwn++;return;}
+    var r={p:p,why:[],cd:cd,yi:yi,ow:ow};
     var fit=0,helps=[];
     if(needs){
       needs.weak.forEach(function(a){
@@ -2089,20 +2106,26 @@ function wvCands(ids,needs){
     }
     var inj=yi?-1:0;
     r.helps=helps;r.zs=zs;r.left=left;r.nx=nx;r.ms=ms;
-    r.score=fit+0.25*zs+cd.adj+0.25*(left+nx)+0.2*ms+inj;
+    var op=(S.wf.hid&&ow.v!=null)?-3*(ow.v/100):0;
+    r.op=op;
+    r.score=fit+0.25*zs+cd.adj+0.25*(left+nx)+0.2*ms+inj+op;
     out.push(r);
   });
   r_sort(out);
-  return {list:out,skipOut:skipOut};
+  return {list:out,skipOut:skipOut,skipOwn:skipOwn};
 }
 function r_sort(a){a.sort(function(x,y){return y.score-x.score;});}
 function wvRow(r,i){
   var p=r.p,hm=HOTM[p.key];
-  var sub=(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+' · PTS '+f(p.pts)+' REB '+f(p.reb)+' AST '+f(p.ast)+(hm&&hm.owned!=null?' · ESPN 보유율 '+f(hm.owned)+'%':'');
+  var sub=(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+' · PTS '+f(p.pts)+' REB '+f(p.reb)+' AST '+f(p.ast)+'';
   var ch='';
   if(r.helps&&r.helps.length){
     ch+='<span class="sw">보강</span>';
     r.helps.slice(0,3).forEach(function(a){ch+='<span class="zc">'+ZSHORT[a[0]]+' '+bsign(a[1],1)+'</span>';});
+  }
+  if(r.ow){
+    if(r.ow.known)ch+='<span class="zc own">ESPN 보유율 '+f(r.ow.v,0)+'%'+(r.ow.v<30?' · 숨은 선수':'')+'</span>';
+    else if(r.ow.cov)ch+='<span class="zc own">보유율 '+f(r.ow.fl,0)+'% 미만 · 숨은 선수</span>';
   }
   ch+=r.cd.chips;
   ch+='<span class="zc lw">이번 주 남은 '+r.left+'경기 · 다음 주 '+r.nx+'경기</span>';
@@ -2149,13 +2172,14 @@ function viewWaiver(){
   }
   var F=S.wf;
   var pb=function(k,t){return '<button class="chip'+(F.pos===k?' on':'')+'" data-act="wf" data-id="pos:'+k+'">'+t+'</button>';};
-  h+='<div class="chips"><button class="chip'+(F.rise?' on':'')+'" data-act="wf" data-id="rise">컨디션 상승세만</button><button class="chip'+(F.nx4?' on':'')+'" data-act="wf" data-id="nx4">다음 주 4경기 이상</button><button class="chip'+(F.low?' on':'')+'" data-act="wf" data-id="low">출전 적은 선수도</button>'+pb('','포지션 전체')+pb('G','가드')+pb('W','윙')+pb('B','빅맨')+'</div>';
+  h+='<div class="chips"><button class="chip'+(F.rise?' on':'')+'" data-act="wf" data-id="rise">컨디션 상승세만</button><button class="chip'+(F.nx4?' on':'')+'" data-act="wf" data-id="nx4">다음 주 4경기 이상</button><button class="chip'+(F.low?' on':'')+'" data-act="wf" data-id="low">출전 적은 선수도</button><button class="chip'+(F.hid?' on':'')+'" data-act="wf" data-id="hid">보유율 낮은 선수 우선</button><button class="chip'+(F.hi?' on':'')+'" data-act="wf" data-id="hi">보유율 70% 이상도</button>'+pb('','포지션 전체')+pb('G','가드')+pb('W','윙')+pb('B','빅맨')+'</div>';
   var res=wvCands(ids,needs),list=res.list;
   if(F.rise)list=list.filter(function(r){return r.cd.rise;});
   if(F.nx4)list=list.filter(function(r){return r.nx>=4;});
   if(F.pos)list=list.filter(function(r){return posGrp(r.p)===F.pos;});
   var n=F.more?30:12;
-  h+='<div class="sub" style="margin-bottom:6px">조건에 맞는 선수 '+list.length+'명 중 상위 '+Math.min(n,list.length)+'명입니다.'+(res.skipOut?' Yahoo에서 Out이거나 연속 결장 중인 '+res.skipOut+'명은 뺐습니다.':'')+'</div>';
+  h+='<div class="sub" style="margin-bottom:6px">조건에 맞는 선수 '+list.length+'명 중 상위 '+Math.min(n,list.length)+'명입니다.'+(res.skipOut?' Yahoo에서 Out이거나 연속 결장 중인 '+res.skipOut+'명은 뺐습니다.':'')+(res.skipOwn?' 보유율 70% 이상인 '+res.skipOwn+'명은 뺐습니다.':'')+'</div>';
+  if(!(EX&&EX.owned&&(EX.owned_n||0)>=150))h+='<div class="sub" style="margin-bottom:6px;color:var(--amb)">보유율 데이터가 일부 선수에게만 있습니다. 보유율을 모르는 선수는 낮은 쪽으로 보지 않고 그대로 둡니다. 데이터 수집(collect_extra)을 새 버전으로 다시 돌리면 전체 선수에 보유율이 붙습니다.</div>';
   if(!list.length)h+='<div class="mut" style="padding:12px 0">조건에 맞는 선수가 없습니다. 위 필터를 풀어 보세요.</div>';
   else{
     h+='<div class="card">';
@@ -2164,7 +2188,7 @@ function viewWaiver(){
     if(list.length>12)h+='<div style="text-align:center;margin:8px 0"><button class="chip" data-act="wf" data-id="more">'+(F.more?'12명만 보기':'30명까지 보기')+'</button></div>';
   }
   if(needs)h+=wvDropHtml(ids);
-  h+='<div class="sub" style="margin-top:12px;line-height:1.6">이 순서는 자체 계산입니다. 점수 = 내 팀 약한 항목을 채워 주는 정도(가장 크게 반영) + 시즌 종합 가치 + 컨디션(상승 +1, 하락 -1) + 이번 주 남은 경기와 다음 주 경기 수 + 다가오는 4경기 상대와의 궁합 - 부상 표시. 가중치는 잠정값입니다. <b>이 선수가 내 리그에서 실제로 영입 가능한지는 앱이 알 수 없습니다.</b> ESPN 보유율은 보유율이 많이 오른 일부 선수에게만 표시됩니다. 영입 전에 Yahoo 앱에서 확인하세요.</div>';
+  h+='<div class="sub" style="margin-top:12px;line-height:1.6">이 순서는 자체 계산입니다. 점수 = 내 팀 약한 항목을 채워 주는 정도(가장 크게 반영) + 시즌 종합 가치 + 컨디션(상승 +1, 하락 -1) + 이번 주 남은 경기와 다음 주 경기 수 + 다가오는 4경기 상대와의 궁합 - 부상 표시. 보유율 낮은 선수 우선이 켜져 있으면 ESPN 보유율이 높을수록 점수에서 최대 3점까지 뺍니다. 가중치는 잠정값입니다. <b>이 선수가 내 리그에서 실제로 영입 가능한지는 앱이 알 수 없습니다.</b> ESPN 보유율은 ESPN 판타지 기준이라 Yahoo 내 리그의 보유 현황과 다를 수 있습니다. 영입 전에 Yahoo 앱에서 확인하세요.</div>';
   return h;
 }
 
