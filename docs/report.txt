@@ -1,11 +1,11 @@
-수집 시작(UTC) 2026-12-10T09:09:14+00:00 / 미국 동부 기준 오늘 2026-12-10
+수집 시작(UTC) 2026-12-10T23:00:45+00:00 / 미국 동부 기준 오늘 2026-12-10
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 182경기, 시간 붙은 경기 164, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-09': 13, '2026-12-24': 5}
     예시 2026-12-09: [{'away': 'CHI', 'home': 'ORL', 'src': 'yahoo'}, {'away': 'DET', 'home': 'PHI', 'src': 'yahoo'}, {'away': 'IND', 'home': 'WAS', 'src': 'yahoo'}]
 [2] 부상
-  부상: 팀 표 28개, 선수 108명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/9'}
+  부상: 팀 표 28개, 선수 106명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/10'}
     예시: {'team': 'ATL', 'name': 'Luguentz Dort', 'key': 'luguentz dort', 'yid': '6254', 'pos': 'SF', 'status': 'Out (Shoulder)', 'date': '12/4'}
     예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
