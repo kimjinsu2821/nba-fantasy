@@ -248,7 +248,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[],RS=null,PA=null,PX={};
 var SP=null,SPK={},PAIRS=[],HOTM={};
 loadRS();
-var S={tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
+var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
 
 function init(d){
   D=d;
@@ -275,6 +275,7 @@ function init(d){
   (D.injuries||[]).forEach(function(i){INJ[i.key]=i;});
   normRoster();
   computeZ();
+  buildTD();
   buildSplits();
   computeHot();
   header();
@@ -293,6 +294,8 @@ function header(){
   if(hrs>36)msg+='데이터가 '+Math.floor(hrs)+'시간 전 것입니다. ';
   if(!PA)msg+='전 선수 기록지(players_all.json)를 아직 불러오지 못했습니다. GitHub Actions의 "결장 수혜 선수 수집"을 한 번 실행하면 나타납니다. ';
   else if(PA.updated){var ph2=(Date.now()-new Date(PA.updated).getTime())/3600000;if(ph2>48)msg+='전 선수 기록지가 '+Math.floor(ph2)+'시간 전 것입니다. ';}
+  if(PA&&(!TD||!VS))msg+=[!TD?'상대 팀 약점(team_def.json)':'',!VS?'상대 전적(vs.json)':''].filter(Boolean).join('·')+' 파일을 아직 불러오지 못했습니다. GitHub Actions의 "결장 수혜 선수 수집"을 새 파일로 한 번 실행하면 나타납니다. ';
+  else if(TD&&TD.updated){var th=(Date.now()-new Date(TD.updated).getTime())/3600000;if(th>48)msg+='상대 팀 약점 데이터가 '+Math.floor(th)+'시간 전 것입니다. ';}
   if(SP&&SP.updated){var sh=(Date.now()-new Date(SP.updated).getTime())/3600000;if(sh>48)msg+='결장 수혜 데이터가 '+Math.floor(sh)+'시간 전 것입니다. ';}
   $('#warn').innerHTML=msg?'<div class="warn">'+esc(msg)+'</div>':'';
 }
@@ -415,7 +418,7 @@ function mergeAll(){
     var p=byKey[key];
     if(p){
       PX[id]=p;
-      p._s=s;
+      p._s=s;p._l5=l5;p._l10=l10;p._pid=id;p._lg=(a.lg||[]).map(toLog);
       if(!p.last10&&l10)p.last10=toD(l10);
       if(!p.last5&&l5)p.last5=toD(l5);
       if((!p.log||!p.log.length)&&a.lg&&a.lg.length){p.log=a.lg.map(toLog);p.log_src='espn';}
@@ -428,7 +431,7 @@ function mergeAll(){
     }
     if(a.r===0)return;
     var np={key:key,name:a.n,team:appTeam(a.t),pos:a.p||'',bbr:'x'+id,age:a.a==null?null:a.a,ht:a.h||'',wt:a.w||'',photo:a.ph||'',g:a.g,tg:a.tg,
-      _s:s,last10:toD(l10),last5:toD(l5),log:(a.lg||[]).map(toLog),log_src:'espn',_x:1};
+      _s:s,_l5:l5,_l10:l10,_pid:id,_lg:(a.lg||[]).map(toLog),last10:toD(l10),last5:toD(l5),log:(a.lg||[]).map(toLog),log_src:'espn',_x:1};
     if(s){np.mpg=s.min;np.pts=s.pts;np.reb=s.reb;np.ast=s.ast;np.stl=s.stl;np.blk=s.blk;np.tpm=s.tpm;np.tov=s.to;np.fg_pct=s.fgp;np.ft_pct=s.ftp;}
     add.push(np);PX[id]=np;
   });
@@ -514,7 +517,7 @@ function swChips(p){
   if(r.st.length){h+='<span class="sw">강점</span>';r.st.forEach(function(a){h+='<span class="zc">'+ZLB[a[0]][0]+'</span>';});}
   if(r.wk.length){h+='<span class="sw">약점</span>';r.wk.forEach(function(a){h+='<span class="zc neg">'+ZLB[a[0]][1]+'</span>';});}
   if(!r.st.length&&!r.wk.length)h+='<span class="zc lw">뚜렷한 강점·약점 없음</span>';
-  h+=trendChip(p);
+  h+=trendChip(p)+condChips(p);
   if(p.g!=null&&p.g<5)h+='<span class="zc lw">표본 적음 '+p.g+'경기</span>';
   return '<div class="swl">'+h+'</div>';
 }
@@ -596,7 +599,7 @@ function teamWeek(c,dates){
   return {n:n,b2b:b};
 }
 function myTeams(){var m={};allMineIds().forEach(function(id){var p=PB[id];if(p)m[p.team]=(m[p.team]||0)+1;});return m;}
-function viewSched(){
+function viewSchedTbl(){
   var dates=weekDates(S.wk);
   var labels=['이번 주','다음 주','다다음 주'];
   var h='<div class="seg">';
@@ -645,7 +648,7 @@ function viewSched(){
       tm='<div class="t"><b class="mut">시간 미정</b></div>';
     }
     var tag=(mt[g.away]||mt[g.home])?' ★':'';
-    h+='<div class="game" style="'+(idx?'border-top:1px solid var(--bd)':'')+'"><div>'+tlogo(g.away,22)+'<b>'+esc(TEAM_KO[g.away])+'</b> <span class="mut">@</span> '+tlogo(g.home,22)+'<b>'+esc(TEAM_KO[g.home])+'</b>'+tag+(g.state==='post'?' <span class="mut">종료</span>':'')+'</div>'+tm+'</div>';
+    h+='<div class="game" style="flex-wrap:wrap;'+(idx?'border-top:1px solid var(--bd)':'')+'"><div>'+tlogo(g.away,22)+'<b>'+esc(TEAM_KO[g.away])+'</b> <span class="mut">@</span> '+tlogo(g.home,22)+'<b>'+esc(TEAM_KO[g.home])+'</b>'+tag+(g.state==='post'?' <span class="mut">종료</span>':'')+'</div>'+tm+gw(g)+'</div>';
   });
   if(gs.length)h+='</div>';
   return h;
@@ -1003,7 +1006,7 @@ function viewMine(){
   ids.forEach(function(id){
     var p=PB[id];
     var ws=wks.map(function(d,i){var w=teamWeek(p.team,d);return ['이번','다음','다다음'][i]+' '+w.n+(w.b2b?'(B2B '+w.b2b+')':'');}).join(' · ');
-    h+='<div class="row" data-act="open" data-id="'+esc(id)+'">'+avatar(p,44)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+(all?ownTags(p):'')+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+''+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(ws)+'</div>'+swChips(p)+'</div><div class="stats"><div><b>'+f(p.pts)+'</b><span>PTS</span></div><div><b>'+f(p.reb)+'</b><span>REB</span></div><div><b>'+f(p.ast)+'</b><span>AST</span></div></div>'+(all?'':'<button class="star" data-act="star" data-id="'+esc(id)+'">★</button>')+'</div>';
+    h+='<div class="row" data-act="open" data-id="'+esc(id)+'">'+avatar(p,44)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+(all?ownTags(p):'')+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+''+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(ws)+'</div>'+swChips(p)+nextLine(p)+'</div><div class="stats"><div><b>'+f(p.pts)+'</b><span>PTS</span></div><div><b>'+f(p.reb)+'</b><span>REB</span></div><div><b>'+f(p.ast)+'</b><span>AST</span></div></div>'+(all?'':'<button class="star" data-act="star" data-id="'+esc(id)+'">★</button>')+'</div>';
   });
   h+='</div>';
   if(!all)h+=teamProfile(ids);
@@ -1047,11 +1050,8 @@ function openP(id){
   h+='</table></div>';
   if(p.g!=null&&p.g<8)h+='<div class="sub">시즌 경기 수가 적어 평균의 신뢰도가 낮습니다.</div>';
   h+='<h3>강점 · 약점</h3>'+swChips(p)+zDetail(p);
-  var up=[];
-  Object.keys(TG[p.team]||{}).sort().forEach(function(d){
-    if(d>=D.today_et&&up.length<7){var x=TG[p.team][d];var k=kstOf(d);up.push(md(k)+'('+dowS(k)+') '+(x.away?'@':'vs ')+x.opp);}
-  });
-  if(up.length)h+='<h3>다가오는 경기 (한국 날짜)</h3><div class="sub">'+esc(up.join(' · '))+'</div>';
+  h+='<h3>컨디션</h3>'+condDetail(p);
+  h+=schedDetail(p);
   var pn=newsList().filter(function(n){return (n.p||[]).indexOf(p.key)>=0;}).slice(0,5);
   h+='<h3>뉴스</h3>';
   if(pn.length)h+='<div class="card">'+pn.map(nrow).join('')+'</div>';
@@ -1081,6 +1081,278 @@ function render(){
   var v=S.tab==='sched'?viewSched():S.tab==='players'?viewPlayers():S.tab==='news'?viewNews():S.tab==='inj'?viewInj():viewMine();
   $('#main').innerHTML=v;
 }
+
+/* ---------- 2단계: 컨디션 · 일정 밀도 · 상대 팀 약점 · 상대 전적 ---------- */
+var TD=null,VS=null,TDZ=null;
+var TDC=['pts','reb','ast','tpm','stl','blk','to','fg'];
+var TDL={pts:'득점',reb:'리바',ast:'어시',tpm:'3점',stl:'스틸',blk:'블락',to:'TO',fg:'FG%'};
+var MC=['pts','reb','ast','tpm','stl','blk','fg'];
+function dayDiff(a,b){return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000);}
+function tdLab(k,weak){
+  if(k==='to')return weak?'TO 유발 적음':'TO 유발 많음';
+  return TDL[k]+(weak?' 많이 내줌':' 적게 내줌');
+}
+function zsum(s){
+  if(!s||!ZPOOL)return null;
+  var m=zvals(s),t=0,c=0,cats=catsOf();
+  cats.forEach(function(k){
+    var v=m[k];
+    if(v==null||!isFinite(v)||!ZPOOL.st[k])return;
+    t+=(v-ZPOOL.st[k][0])/ZPOOL.st[k][1];c++;
+  });
+  return c>=cats.length-2?t:null;
+}
+function condOf(p){
+  var s=p._s,l5=p._l5;
+  if(!s||!l5||!ZPOOL)return null;
+  var r={s:s,l5:l5,l10:p._l10||null,label:'',cls:'lw',ret:null};
+  r.ok=l5.n>=4&&(p.g==null||p.g>=8);
+  r.dmin=(l5.min!=null&&s.min!=null)?l5.min-s.min:null;
+  r.zs=zsum(s);r.z5=zsum(l5);r.z10=r.l10?zsum(r.l10):null;
+  r.dz=(r.zs!=null&&r.z5!=null)?r.z5-r.zs:null;
+  if(r.ok&&r.dz!=null){
+    var dm=r.dmin==null?0:r.dmin;
+    if(r.dz>=2||(dm>=3&&r.dz>=0.8)){r.label='상승세';r.cls='';}
+    else if(r.dz<=-2||(dm<=-3&&r.dz<=-0.8)){r.label='하락세';r.cls='neg';}
+    else{r.label='보합';r.cls='lw';}
+  }
+  var lg=p._lg||[];
+  r.out=false;
+  if(lg.length>=3){
+    var a=0;while(a<lg.length&&lg[a].out)a++;
+    if(a>=1&&a<lg.length){r.ret={cls:'neg',txt:a===1?'직전 경기 결장':'최근 '+a+'경기 연속 결장'};if(a>=2){r.out=true;r.label='';}}
+    else if(a===0){
+      var rn=0;while(rn<lg.length&&!lg[rn].out)rn++;
+      var o=0;while(rn+o<lg.length&&lg[rn+o].out)o++;
+      if(rn<=3&&o>=2){
+        var sm=0;for(var q=0;q<rn;q++)sm+=lg[q].min||0;
+        r.ret={cls:'lw',txt:'복귀 '+rn+'경기째',back:true,rn:rn,o:o,avg:sm/rn};
+      }
+    }
+  }
+  return r;
+}
+function condChips(p){
+  var c=condOf(p);
+  if(!c)return '';
+  var h='';
+  if(c.label)h+='<span class="zc'+(c.cls?' '+c.cls:'')+'">컨디션 '+c.label+'</span>';
+  if(c.ret)h+='<span class="zc '+c.ret.cls+'">'+esc(c.ret.txt)+'</span>';
+  return h;
+}
+function condDetail(p){
+  var c=condOf(p);
+  if(!c)return '<div class="mut">경기별 기록이 아직 없어 컨디션을 계산할 수 없습니다.</div>';
+  var h='<div class="swl">';
+  if(c.label)h+='<span class="zc'+(c.cls?' '+c.cls:'')+'">컨디션 '+c.label+'</span>';
+  if(c.ret)h+='<span class="zc '+c.ret.cls+'">'+esc(c.ret.txt)+'</span>';
+  if(c.out)h+='<span class="zc lw">결장 중이라 상승·하락 판정 안 함</span>';
+  else if(!c.ok)h+='<span class="zc lw">표본 적음 (최근 '+c.l5.n+'경기) · 판정 안 함</span>';
+  h+='</div>';
+  var L=[['출전(분)','min'],['FG 시도','fga'],['득점','pts'],['리바','reb'],['어시','ast'],['3점','tpm'],['스틸','stl'],['블락','blk'],['TO','to']];
+  var t='<div class="tw bt" style="margin-top:6px"><table><thead><tr><th></th><th>시즌</th><th>최근10</th><th>최근5</th><th>5경기-시즌</th></tr></thead><tbody>';
+  L.forEach(function(x){
+    var k=x[1],a=c.s[k],b=c.l10?c.l10[k]:null,d=c.l5[k];
+    var df=(d!=null&&a!=null)?d-a:null;
+    var good=k==='to'?-1:1;
+    var cl=df==null?'':(df*good>=0.3?'g':df*good<=-0.3?'r':'');
+    if(k==='min'||k==='fga')cl=df==null?'':(df>=2?'g':df<=-2?'r':'');
+    t+='<tr><td>'+x[0]+'</td><td>'+f(a)+'</td><td>'+f(b)+'</td><td>'+f(d)+'</td><td class="'+cl+'">'+bsign(df,1)+'</td></tr>';
+  });
+  var zc=function(a,b){var d=(a!=null&&b!=null)?a-b:null;return d==null?'':(d>=1.5?'g':d<=-1.5?'r':'');};
+  t+='<tr class="dl"><td>종합(9항목 합)</td><td>'+bsign(c.zs,1)+'</td><td>'+bsign(c.z10,1)+'</td><td>'+bsign(c.z5,1)+'</td><td class="'+zc(c.z5,c.zs)+'">'+bsign(c.dz,1)+'</td></tr>';
+  t+='</tbody></table></div>';
+  h+=t;
+  if(c.ret&&c.ret.back)h+='<div class="sub" style="margin-top:6px">복귀 후 '+c.ret.rn+'경기 평균 '+f(c.ret.avg)+'분 (시즌 평균 '+f(c.s.min)+'분). 복귀 직후 출전 시간 제한이 있는지는 이 기록만으로 알 수 없습니다.</div>';
+  h+='<div class="sub" style="margin-top:6px">컨디션은 직접 측정할 수 없어서, 최근 5경기 기록이 시즌 평균보다 어땠는지로 추정합니다. 종합은 강점·약점과 같은 기준(표준편차)의 합입니다. 시즌 평균에 최근 5경기가 포함되어 있고 표본이 작아서 한두 경기 호조·부진에 크게 흔들립니다. 상승·하락 기준(종합 ±2.0, 또는 출전 ±3분과 종합 ±0.8)은 제가 정한 잠정 값입니다.</div>';
+  return h;
+}
+function upcoming(p,n){
+  var t=TG[p.team]||{},ds=Object.keys(t).sort(),out=[];
+  for(var i=0;i<ds.length&&out.length<n;i++){
+    var d=ds[i];
+    if(d<D.today_et)continue;
+    var x=t[d];
+    if(x.g&&x.g.state==='post')continue;
+    var rest=i>0?dayDiff(ds[i-1],d)-1:null;
+    var n4=0;
+    for(var q=0;q<=i;q++){var dd=dayDiff(ds[q],d);if(dd>=0&&dd<=3)n4++;}
+    out.push({d:d,k:kstOf(d),opp:x.opp,away:x.away,rest:rest,b2b:rest===0,n4:n4});
+  }
+  return out;
+}
+function leftThisWeek(c){
+  var n=0;
+  weekDates(0).forEach(function(d){
+    var x=TG[c]&&TG[c][d];
+    if(x&&d>=D.today_et&&!(x.g&&x.g.state==='post'))n++;
+  });
+  return n;
+}
+function buildTD(){
+  TDZ=null;
+  if(!TD||!TD.teams)return;
+  var t={};
+  Object.keys(TD.teams).forEach(function(a){t[appTeam(a)]=TD.teams[a];});
+  var codes=Object.keys(t).filter(function(c){return TEAM_ESPN[c];});
+  if(codes.length<20)return;
+  var st={},z={};
+  TDC.forEach(function(k){
+    var v=codes.map(function(c){var x=t[c][k==='fg'?'fgp':k];return x==null?null:x;}).filter(function(x){return x!=null;});
+    var m=v.reduce(function(a,b){return a+b;},0)/(v.length||1);
+    var sd=Math.sqrt(v.reduce(function(a,b){return a+(b-m)*(b-m);},0)/(v.length||1))||1;
+    st[k]=[m,sd];
+  });
+  codes.forEach(function(c){
+    z[c]={};
+    TDC.forEach(function(k){
+      var x=t[c][k==='fg'?'fgp':k];
+      var v=x==null?null:(x-st[k][0])/st[k][1];
+      z[c][k]=(v!=null&&k==='to')?-v:v;
+    });
+  });
+  TDZ={t:z,raw:t,st:st,n:codes.length};
+}
+function oppWeak(opp){
+  if(!TDZ||!TDZ.t[opp])return null;
+  var z=TDZ.t[opp],w=[],s=[];
+  TDC.forEach(function(k){
+    var v=z[k];
+    if(v==null)return;
+    if(v>=0.8)w.push([k,v]);else if(v<=-0.8)s.push([k,v]);
+  });
+  w.sort(function(a,b){return b[1]-a[1];});
+  s.sort(function(a,b){return a[1]-b[1];});
+  return {weak:w,strong:s,g:(TDZ.raw[opp]||{}).g||0};
+}
+function fitOf(p,opp){
+  if(!TDZ||!TDZ.t[opp]||!p.z)return null;
+  var z=TDZ.t[opp],fav=[],unf=[];
+  MC.forEach(function(k){
+    var pz=p.z[k];
+    if(pz==null||pz<0.5||z[k]==null)return;
+    if(z[k]>=0.5)fav.push(k);else if(z[k]<=-0.5)unf.push(k);
+  });
+  return {fav:fav,unf:unf};
+}
+function nextLine(p){
+  var u=upcoming(p,1)[0];
+  if(!u)return '';
+  var h='<div class="sub" style="margin-top:4px">다음 '+md(u.k)+'('+dowS(u.k)+') '+(u.away?'@':'vs ')+esc(u.opp)+(u.b2b?' · <b style="color:var(--red)">B2B</b>':(u.rest!=null?' · 휴식 '+u.rest+'일':''));
+  var w=oppWeak(u.opp);
+  if(w&&w.weak.length)h+=' · 상대 약점 '+w.weak.slice(0,2).map(function(a){return tdLab(a[0],true);}).join(', ');
+  var ft=fitOf(p,u.opp);
+  if(ft&&ft.fav.length)h+=' · <span class="up">내 강점과 맞음 '+ft.fav.map(function(k){return TDL[k];}).join(' ')+'</span>';
+  if(ft&&ft.unf.length)h+=' · <span style="color:var(--red)">상대가 막음 '+ft.unf.map(function(k){return TDL[k];}).join(' ')+'</span>';
+  return h+'</div>';
+}
+function vsOf(p,opp){
+  if(!VS||!VS.players||!p._pid)return undefined;
+  var d=VS.players[p._pid],res=null;
+  if(d)Object.keys(d).forEach(function(k){if(appTeam(k)===opp)res=d[k];});
+  return res;
+}
+function vsB(r){
+  var n=r[0];
+  return {n:n,min:r[1]/n,pts:r[2]/n,reb:r[3]/n,ast:r[4]/n,stl:r[5]/n,blk:r[6]/n,tpm:r[7]/n,to:r[8]/n,
+    fga:r[10]/n,fta:r[12]/n,fgp:r[10]>0?r[9]/r[10]*100:null,ftp:r[12]>0?r[11]/r[12]*100:null,last:r[13]};
+}
+function vsTable(p,r){
+  var b=vsB(r),s=p._s,n=r[0];
+  var cols=[['분','min'],['득점','pts'],['리바','reb'],['어시','ast'],['3점','tpm'],['스틸','stl'],['블락','blk'],['TO','to']];
+  var big=n>=3;
+  var t='<div class="tw bt" style="margin-top:6px"><table><thead><tr><th></th>'+cols.map(function(c){return '<th>'+c[0]+'</th>';}).join('')+'<th>종합</th></tr></thead><tbody>';
+  t+='<tr class="dl"><td>이 팀전 '+n+'경기</td>'+cols.map(function(c){return '<td>'+f(b[c[1]])+'</td>';}).join('')+'<td>'+bsign(zsum(b),1)+'</td></tr>';
+  t+='<tr><td>시즌 평균</td>'+cols.map(function(c){return '<td>'+f(s?s[c[1]]:null)+'</td>';}).join('')+'<td>'+bsign(zsum(s),1)+'</td></tr>';
+  t+='<tr><td>차이</td>'+cols.map(function(c){
+    var k=c[1],d=(s&&s[k]!=null)?b[k]-s[k]:null;
+    var good=k==='to'?-1:1,cl='';
+    if(big&&d!=null){var th=k==='min'?2:0.5;cl=d*good>=th?'g':d*good<=-th?'r':'';}
+    return '<td class="'+cl+'">'+bsign(d,1)+'</td>';
+  }).join('');
+  var zd=(zsum(b)!=null&&zsum(s)!=null)?zsum(b)-zsum(s):null;
+  t+='<td class="'+(big&&zd!=null?(zd>=1.5?'g':zd<=-1.5?'r':''):'')+'">'+bsign(zd,1)+'</td></tr>';
+  return t+'</tbody></table></div>';
+}
+function vsHtml(p,opp){
+  var r=vsOf(p,opp);
+  if(r===undefined)return '<div class="sub" style="margin-top:6px">상대 전적 파일(vs.json)을 아직 불러오지 못했습니다.</div>';
+  if(!r)return '<div class="sub" style="margin-top:6px">이번 시즌 '+esc(opp)+'전 출전 기록이 없습니다.</div>';
+  var n=r[0];
+  return '<div class="sub" style="margin-top:6px">이번 시즌 '+esc(opp)+'전 '+n+'경기 · 마지막 '+md(iso8(r[13]))+(n<3?' · <b>참고용</b>: 표본이 3경기 미만이라 색 표시를 하지 않습니다':'')+'</div>'+vsTable(p,r);
+}
+function iso8(s){s=String(s||'');return s.length===8?s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6):s;}
+function schedDetail(p){
+  var w0=teamWeek(p.team,weekDates(0)),w1=teamWeek(p.team,weekDates(1));
+  var up=upcoming(p,5);
+  var h='<h3>일정 밀도 · 다가오는 경기</h3><div class="sub">이번 주 '+w0.n+'경기(오늘부터 남은 '+leftThisWeek(p.team)+'경기'+(w0.b2b?', B2B '+w0.b2b:'')+') · 다음 주 '+w1.n+'경기'+(w1.b2b?'(B2B '+w1.b2b+')':'')+' · 주는 미국 동부 월~일 기준</div>';
+  if(!up.length)return h+'<div class="mut" style="margin-top:6px">저장된 일정에 앞으로의 경기가 없습니다.</div>';
+  up.forEach(function(u){
+    h+='<div class="card" style="padding:10px 12px;margin-top:8px"><div style="font-weight:700">'+md(u.k)+'('+dowS(u.k)+') '+(u.away?'@':'vs ')+tlogo(u.opp,18)+esc(u.opp)+' <span class="mut">'+esc(TEAM_KO[u.opp]||'')+'</span>';
+    if(u.b2b)h+=' <span class="zc neg">B2B</span>';
+    else if(u.rest!=null)h+=' <span class="zc lw">휴식 '+u.rest+'일</span>';
+    if(u.n4>=3)h+=' <span class="zc neg">4일간 '+u.n4+'경기</span>';
+    h+='</div>';
+    var w=oppWeak(u.opp);
+    if(!TDZ)h+='<div class="sub" style="margin-top:6px">상대 팀 약점 파일(team_def.json)을 아직 불러오지 못했습니다.</div>';
+    else if(w){
+      var c='';
+      w.weak.slice(0,3).forEach(function(a){c+='<span class="zc">'+tdLab(a[0],true)+'</span>';});
+      w.strong.slice(0,3).forEach(function(a){c+='<span class="zc neg">'+tdLab(a[0],false)+'</span>';});
+      var ft=fitOf(p,u.opp);
+      if(ft&&ft.fav.length)c+='<span class="zc own">내 강점과 맞음: '+ft.fav.map(function(k){return TDL[k];}).join(' ')+'</span>';
+      if(ft&&ft.unf.length)c+='<span class="zc own">상대가 막는 내 강점: '+ft.unf.map(function(k){return TDL[k];}).join(' ')+'</span>';
+      h+='<div class="swl" style="margin-top:6px"><span class="sw">상대 수비</span>'+(c||'<span class="zc lw">뚜렷한 약점·강점 없음</span>')+'</div>';
+      if(w.g<8)h+='<div class="sub">상대 팀 표본 '+w.g+'경기뿐이라 참고용입니다.</div>';
+    }
+    h+=vsHtml(p,u.opp)+'</div>';
+  });
+  h+='<div class="sub" style="margin-top:6px">상대 수비: 그 팀을 상대한 선수들이 경기당 평균 얼마를 올렸는지를 30팀과 비교한 값입니다(초록 = 많이 내줌, 빨강 = 적게 내줌). 상대 팀의 경기 속도나 상대한 선수 구성은 보정하지 않았습니다. 강점 겹침은 이 선수의 표준편차 +0.5 이상 항목 중 상대가 ±0.5 이상인 항목만 셉니다.</div>';
+  var d=VS&&VS.players&&p._pid?VS.players[p._pid]:null;
+  if(d&&Object.keys(d).length){
+    var ks=Object.keys(d).sort(function(a,b){return d[b][13]<d[a][13]?-1:1;});
+    h+='<details class="how"><summary>이번 시즌 상대별 전적 전체 ('+ks.length+'개 팀)</summary><div class="tw bt" style="margin-top:6px"><table><thead><tr><th>상대</th><th>경기</th><th>분</th><th>득점</th><th>리바</th><th>어시</th><th>3점</th><th>종합</th></tr></thead><tbody>';
+    ks.forEach(function(k){
+      var b=vsB(d[k]);
+      h+='<tr><td>'+tlogo(appTeam(k),14)+esc(appTeam(k))+'</td><td>'+d[k][0]+'</td><td>'+f(b.min)+'</td><td>'+f(b.pts)+'</td><td>'+f(b.reb)+'</td><td>'+f(b.ast)+'</td><td>'+f(b.tpm)+'</td><td>'+bsign(zsum(b),1)+'</td></tr>';
+    });
+    h+='</tbody></table></div><div class="sub" style="margin-top:4px">표본이 1~2경기인 줄이 많습니다. 시즌이 지나면 쌓입니다. 트레이드 전 팀에서 뛴 경기도 포함합니다.</div></details>';
+  }
+  return h;
+}
+function gw(g){
+  var parts=[];
+  [g.away,g.home].forEach(function(c){
+    var w=oppWeak(c);
+    if(w&&w.weak.length)parts.push('<b>'+esc(c)+'</b> 수비 약점: '+w.weak.slice(0,2).map(function(a){return tdLab(a[0],true).replace(' 많이 내줌','');}).join(', '));
+  });
+  return parts.length?'<div class="sub" style="flex-basis:100%">'+parts.join(' · ')+'</div>':'';
+}
+function svBar(){
+  return '<div class="seg"><button class="'+(S.sv!=='def'?'on':'')+'" data-act="sv" data-id="tbl">일정표</button><button class="'+(S.sv==='def'?'on':'')+'" data-act="sv" data-id="def">상대 팀 약점</button></div>';
+}
+function viewSched(){return svBar()+(S.sv==='def'?viewTD():viewSchedTbl());}
+function viewTD(){
+  if(!TDZ)return '<div class="mut" style="padding:16px 0">상대 팀 약점 데이터(team_def.json)를 아직 불러오지 못했습니다. GitHub Actions의 "결장 수혜 선수 수집"을 새 파일로 한 번 실행하면 나타납니다.</div>';
+  var k=TDC.indexOf(S.tdk)>=0?S.tdk:'pts';
+  var h='<div class="sub">그 팀을 상대한 선수들이 경기당 평균 얼마를 올렸는지입니다. 초록(많이 내줌)인 팀을 상대하면 그 항목에서 유리하고, 빨강인 팀은 불리합니다. 상대 팀의 경기 속도와 상대한 선수 구성은 보정하지 않았습니다.</div><div class="chips">';
+  TDC.forEach(function(c){h+='<button class="chip'+(c===k?' on':'')+'" data-act="tdk" data-id="'+c+'">'+(c==='to'?'TO 유발':TDL[c])+'</button>';});
+  h+='</div>';
+  var codes=Object.keys(TDZ.t);
+  codes.sort(function(a,b){return (TDZ.t[b][k]==null?-9:TDZ.t[b][k])-(TDZ.t[a][k]==null?-9:TDZ.t[a][k]);});
+  var avg=TDZ.st[k][0];
+  h+='<div class="card">';
+  codes.forEach(function(c){
+    var v=TDZ.t[c][k],raw=TDZ.raw[c];
+    var x=raw[k==='fg'?'fgp':k];
+    var w=v==null?0:Math.min(Math.abs(v),3)/3*50;
+    var st=v==null?'':(v>=0?'left:50%;width:'+w+'%;background:var(--grn)':'left:'+(50-w)+'%;width:'+w+'%;background:var(--red)');
+    h+='<div class="row" style="padding:7px 12px"><span style="width:96px;flex:none">'+tlogo(c,20)+'<b>'+c+'</b> <span class="mut">'+(raw.g||0)+'경기</span></span><span style="width:54px;text-align:right;flex:none">'+(x==null?'-':f(x)+(k==='fg'?'%':''))+'</span><span class="zrow" style="flex:1;margin:0"><span class="bar"><i style="'+st+'"></i></span><span class="zn" style="color:'+(v==null?'var(--mut)':v>=0.3?'var(--grn)':v<=-0.3?'var(--red)':'var(--mut)')+'">'+bsign(v,1)+'</span></span></div>';
+  });
+  h+='</div><div class="sub" style="margin-top:6px">값 = 그 팀 상대 선수들의 경기당 평균 합계, 막대 = 30팀 평균('+f(avg)+(k==='fg'?'%':'')+') 대비 표준편차입니다. '+(k==='to'?'TO 유발은 그 팀이 상대에게 턴오버를 얼마나 시키는지이고, 적게 시키는 팀(초록)이 상대 선수에게 유리합니다. ':'')+'지금은 팀당 경기 수가 적어 순위가 자주 바뀝니다.</div>';
+  return h;
+}
+
 document.addEventListener('click',function(e){
   var t=e.target.closest('[data-act]');
   /* 부상 탭: 열린 팀·선수 카드 바깥을 누르면 접기 */
@@ -1154,6 +1426,8 @@ document.addEventListener('click',function(e){
     if(!window.confirm('지금 저장된 팀을 모두 지우고, 붙여 넣은 '+nr.lists.length+'개 팀으로 바꿉니다. 계속할까요?'))return;
     RS=nr;ROSTER=RS.lists[RS.active].ids;normRoster();saveRoster();S.rv='act';closeM();render();
   }
+  else if(a==='sv'){S.sv=id;render();window.scrollTo(0,0);}
+  else if(a==='tdk'){S.tdk=id;render();}
   else if(a==='nf'){S.nf=id;render();}
   else if(a==='hotmore'){S.hotAll=!S.hotAll;render();}
   else if(a==='mine'){S.onlyMine=!S.onlyMine;render();}
@@ -1188,9 +1462,11 @@ document.addEventListener('input',function(e){
 });
 var exP=fetch('extra.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('extra '+r.status);return r.json();}).catch(function(){return null;});
 var paP=fetch('players_all.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('players_all '+r.status);return r.json();}).catch(function(){return null;});
+var tdP=fetch('team_def.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('team_def '+r.status);return r.json();}).catch(function(){return null;});
+var vsP=fetch('vs.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('vs '+r.status);return r.json();}).catch(function(){return null;});
 var spP=fetch('splits.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('splits '+r.status);return r.json();}).catch(function(){return null;});
 fetch('data.json?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
-  return Promise.all([exP,spP,paP]).then(function(v){EX=v[0]||{};SP=v[1];PA=v[2];init(d);});
+  return Promise.all([exP,spP,paP,tdP,vsP]).then(function(v){EX=v[0]||{};SP=v[1];PA=v[2];TD=v[3];VS=v[4];init(d);});
 }).catch(function(err){
   $('#upd').textContent='데이터를 불러오지 못했습니다: '+err;
 });
