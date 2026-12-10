@@ -23,7 +23,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add docs/splits.json docs/players_all.json docs/team_def.json docs/vs.json data/box_cache.json data/splits_report.txt
+          git add docs/splits.json docs/players_all.json docs/matchup.json docs/vs.json data/box_cache.json data/splits_report.txt
           git commit -m "결장 수혜 선수 데이터 갱신" || echo "변경 없음"
           for i in 1 2 3; do
             git pull --rebase --autostash origin main && git push && break
