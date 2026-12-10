@@ -18,6 +18,7 @@ LOW_SAMPLE = 3        # 결장 경기가 이만큼보다 적으면 '표본 부�
 MIN_WITHOUT = 2       # 수혜 후보의 최소 '결장 시 출전 경기 수'
 MIN_GAIN = 3.0        # 출전 시간이 이만큼(분) 이상 늘어난 선수만 후보
 TOP_N = 6
+PLAYERS_OUT = "docs/players_all.json"   # 전 선수 기록지 (앱 선수 탭/상세용)
 
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
      "Accept": "application/json,*/*"}
@@ -98,15 +99,36 @@ def load_cache():
                 c = json.load(f)
             c.setdefault("games", {})
             c.setdefault("scanned", [])
+            c.setdefault("info", {})          # 경기별 홈/원정/점수
+            c.setdefault("info_done", [])     # info를 채운 날짜
             return c
         except Exception:
             pass
-    return {"games": {}, "scanned": []}
+    return {"games": {}, "scanned": [], "info": {}, "info_done": []}
+
+def record_info(cache, ev):
+    """끝난 경기의 홈/원정과 점수를 기록 (스코어보드 응답에서)"""
+    try:
+        comp = (ev.get("competitions") or [{}])[0]
+        h = a = None
+        sc = {}
+        for cp in comp.get("competitors", []) or []:
+            tid = str((cp.get("team") or {}).get("id"))
+            if cp.get("homeAway") == "home":
+                h = tid
+            elif cp.get("homeAway") == "away":
+                a = tid
+            sc[tid] = int(float(cp.get("score")))
+        if h and a and len(sc) == 2:
+            cache.setdefault("info", {})[str(ev.get("id"))] = {"h": h, "a": a, "s": sc}
+    except Exception:
+        pass
 
 def collect(cache):
     today = datetime.datetime.utcnow().date()
     d = datetime.datetime.strptime(START, "%Y%m%d").date()
     scanned = set(cache["scanned"])
+    info_done = set(cache.get("info_done", []))
     new_games = 0
     fails = 0
     sb_fail = 0
@@ -114,7 +136,7 @@ def collect(cache):
     while d <= today:
         ds = d.strftime("%Y%m%d")
         recent = (today - d).days <= 2
-        if ds in scanned and not recent:
+        if ds in scanned and not recent and ds in info_done:
             d += datetime.timedelta(days=1)
             continue
         j, code = get_json(BASE + "scoreboard?dates=" + ds)
@@ -138,6 +160,7 @@ def collect(cache):
                 all_done = False
                 skipped_incomplete += 1
                 continue
+            record_info(cache, ev)
             if eid in cache["games"]:
                 continue
             sj, sc = get_json(BASE + "summary?event=" + eid)
@@ -160,10 +183,25 @@ def collect(cache):
             new_games += 1
         if all_done and ds not in scanned:
             scanned.add(ds)
+        if all_done:
+            info_done.add(ds)
         cache["scanned"] = sorted(scanned)
+        cache["info_done"] = sorted(info_done)
         d += datetime.timedelta(days=1)
     cache["scanned"] = sorted(scanned)
+    cache["info_done"] = sorted(info_done)
     return new_games, fails
+
+def fmt9(w, wo):
+    """뛸 때 -> 빠졌을 때, 9카테고리 + 출전 시간"""
+    def pc(v):
+        return "-" if v is None else "%.1f%%" % v
+    def f(k, lab):
+        return "%s %.1f->%.1f" % (lab, w[k], wo[k])
+    return " | ".join([
+        f("min", "분"), "FG%% %s->%s" % (pc(w["fgp"]), pc(wo["fgp"])), "FT%% %s->%s" % (pc(w["ftp"]), pc(wo["ftp"])),
+        f("tpm", "3점"), f("pts", "득점"), f("reb", "리바"), f("ast", "어시"),
+        f("stl", "스틸"), f("blk", "블락"), f("to", "TO")])
 
 def mean(xs):
     return sum(xs) / len(xs) if xs else 0.0
@@ -289,12 +327,126 @@ def analyze(cache):
     meta = {"games": len(games), "lastGame": latest_date, "leagueFg": round(lg_fg, 3), "leagueFt": round(lg_ft, 3)}
     return result, meta
 
+def iso(ds):
+    return "%s-%s-%s" % (ds[:4], ds[4:6], ds[6:])
+
+def iv(x):
+    try:
+        f = float(x)
+        return int(f) if f == int(f) else round(f, 1)
+    except Exception:
+        return 0
+
+def fetch_rosters(cache):
+    """각 팀 현재 로스터 (ESPN). 실패해도 박스스코어만으로 동작한다."""
+    tids = set()
+    for g in cache["games"].values():
+        tids.update(g["teams"].keys())
+    res = {}
+    ok = 0
+    for tid in sorted(tids, key=lambda x: int(x) if str(x).isdigit() else 0):
+        j, code = get_json(BASE + "teams/%s/roster" % tid)
+        time.sleep(0.3)
+        if j is None:
+            log("  로스터 실패 팀 %s (HTTP %s)" % (tid, code))
+            continue
+        items = []
+        for x in j.get("athletes", []) or []:
+            if isinstance(x, dict) and isinstance(x.get("items"), list):
+                items.extend(x["items"])
+            elif isinstance(x, dict):
+                items.append(x)
+        got = 0
+        for a in items:
+            pid = str(a.get("id") or "")
+            if not pid:
+                continue
+            res[pid] = {"tid": str(tid), "n": a.get("displayName") or a.get("fullName"),
+                        "p": (a.get("position") or {}).get("abbreviation"),
+                        "a": a.get("age"), "h": a.get("displayHeight"), "w": a.get("displayWeight"),
+                        "ph": (a.get("headshot") or {}).get("href")}
+            got += 1
+        if got:
+            ok += 1
+    return res, ok
+
+def build_players(cache, rosters, roster_ok):
+    """모든 선수의 시즌/최근5/최근10 평균과 최근 10경기 기록 (결장 경기는 분=0)"""
+    games = sorted(cache["games"].values(), key=lambda g: (g["date"], g["id"]))
+    if not games:
+        return None
+    info = cache.get("info", {})
+    team_games, team_abbr, plog, names = {}, {}, {}, {}
+    for g in games:
+        for tid, t in g["teams"].items():
+            team_games.setdefault(tid, []).append(g)
+            team_abbr[tid] = t.get("ab")
+            for p in t["p"]:
+                names[p["id"]] = p.get("n")
+                plog.setdefault(p["id"], []).append((g, tid, p))
+    use_roster = roster_ok >= 25
+    out = {}
+    for pid in set(plog.keys()) | set(rosters.keys()):
+        r = rosters.get(pid)
+        lst = plog.get(pid, [])
+        if r and (use_roster or not lst):
+            tid = r["tid"]
+        elif lst:
+            tid = lst[-1][1]
+        else:
+            continue
+        played = [x[2] for x in lst if x[2].get("m", 0) > 0]
+        def blk(rows):
+            if not rows:
+                return None
+            b = stat_block(rows)
+            # 순서 고정 배열 (파일 크기 절약): min,pts,reb,ast,stl,blk,tpm,to,fgp,fga,ftp,fta,n
+            return [b["min"], b["pts"], b["reb"], b["ast"], b["stl"], b["blk"], b["tpm"], b["to"],
+                    b["fgp"], b["fga"], b["ftp"], b["fta"], len(rows)]
+        s, l5, l10 = blk(played), blk(played[-5:]), blk(played[-10:])
+        tg = team_games.get(tid, [])
+        rows_by_gid = {g["id"]: row for (g, t2, row) in lst if t2 == tid}
+        win = []
+        for i, g in enumerate(tg):
+            if g["id"] in rows_by_gid:
+                win = tg[i:]
+                break
+        lg = []
+        for g in reversed(win[-10:]):
+            row = rows_by_gid.get(g["id"])
+            other = [t for k, t in g["teams"].items() if k != tid]
+            opp = other[0].get("ab") if other else None
+            inf = info.get(g["id"])
+            home, res = None, ""
+            if inf:
+                home = 1 if inf.get("h") == tid else 0
+                sc = inf.get("s", {})
+                mine = sc.get(tid)
+                oth = [v for k, v in sc.items() if k != tid]
+                if mine is not None and oth:
+                    res = "%s %d-%d" % ("W" if mine > oth[0] else "L", mine, oth[0])
+            if row and row.get("m", 0) > 0:
+                lg.append([iso(g["date"]), opp, home, res, iv(row["m"]), iv(row["pts"]), iv(row["reb"]), iv(row["ast"]),
+                           iv(row["stl"]), iv(row["blk"]), iv(row["tpm"]), iv(row["to"]),
+                           iv(row["fgm"]), iv(row["fga"]), iv(row["ftm"]), iv(row["fta"])])
+            else:
+                lg.append([iso(g["date"]), opp, home, res, 0] + [0] * 11)
+        name = names.get(pid) or (r or {}).get("n")
+        photo = (r or {}).get("ph") or ("https://a.espncdn.com/i/headshots/nba/players/full/%s.png" % pid)
+        out[pid] = {"n": name, "t": team_abbr.get(tid), "p": (r or {}).get("p"), "a": (r or {}).get("a"),
+                    "h": (r or {}).get("h"), "w": (r or {}).get("w"), "ph": photo,
+                    "r": 1 if (r or roster_ok < 28) else 0,
+                    "g": len(played), "tg": len(win), "s": s, "l5": l5, "l10": l10, "lg": lg}
+    return {"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"),
+            "meta": {"games": len(games), "lastGame": games[-1]["date"], "rosterTeams": roster_ok},
+            "players": out}
+
 def main():
     os.makedirs("data", exist_ok=True)
     os.makedirs("docs", exist_ok=True)
     cache = load_cache()
     log("시작: 저장된 경기 %d개" % len(cache["games"]))
-    status = {"collect": "ok", "analyze": "ok"}
+    status = {"collect": "ok", "analyze": "ok", "players": "ok"}
     new_games, fails = 0, 0
     try:
         new_games, fails = collect(cache)
@@ -330,11 +482,28 @@ def main():
         for r in sorted(result.values(), key=lambda r: -r["absent"])[:8]:
             log("  [%s] %s: 평균 %.1f분, 뛴 %d경기 / 결장 %d경기, 연속결장 %d" % (r["team"], r["name"], r["avgMin"], r["played"], r["absent"], r["missedStreak"]))
             for b in r["beneficiaries"][:3]:
-                log("      -> %s 출전 %.1f->%.1f분, 득점 %.1f->%.1f, 결장시 %d경기, 점수 %.2f" % (
-                    b["name"], b["with"]["min"], b["without"]["min"], b["with"]["pts"], b["without"]["pts"], b["nWithout"], b["score"]))
+                log("      -> %s (결장시 %d경기, 점수 %.2f)" % (b["name"], b["nWithout"], b["score"]))
+                log("         " + fmt9(b["with"], b["without"]))
     else:
         if status["analyze"] == "ok":
             status["analyze"] = "경기 데이터 없음"
+    # 전 선수 기록지 (로스터 전체)
+    try:
+        rosters, rok = fetch_rosters(cache) if cache["games"] else ({}, 0)
+        pl = build_players(cache, rosters, rok)
+        if pl:
+            with open(PLAYERS_OUT, "w", encoding="utf-8") as f:
+                json.dump(pl, f, ensure_ascii=False, separators=(",", ":"))
+            n_all = len(pl["players"])
+            n_play = sum(1 for v in pl["players"].values() if v["g"] > 0)
+            log("전 선수 기록지: %d명 (경기 기록 있음 %d명, 기록 없음 %d명), 로스터 수집 %d/30팀" % (n_all, n_play, n_all - n_play, rok))
+            if rok < 25:
+                status["players"] = "로스터 %d/30팀만 수집(박스스코어 기준으로 대체)" % rok
+        else:
+            status["players"] = "경기 데이터 없음"
+    except Exception as e:
+        status["players"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
+        log("전 선수 기록지 오류: " + status["players"])
     log("상태: %s" % json.dumps(status, ensure_ascii=False))
     with open(REPORT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
