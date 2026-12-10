@@ -346,6 +346,43 @@ def collect_hot():
 
 
 
+# ---------------------------------------------------------------- 전체 보유율 (웨이버 추천용)
+def collect_owned():
+    """ESPN 판타지 보유율을 선수 많이(최대 750명) 받아 {정리한 이름: 보유율} 로 저장합니다.
+    목록에 없는 선수는 '보유율이 그보다 낮은 선수'로 취급합니다."""
+    base = ("https://lm-api-reads.fantasy.espn.com/apis/v3/games/fba/seasons/%d/"
+            "segments/0/leaguedefaults/3?view=kona_player_info")
+    for season in (2027, 2026):
+        for limit in (750, 500, 300):
+            flt = {"players": {"limit": limit,
+                               "sortPercOwned": {"sortPriority": 1, "sortAsc": False}}}
+            url = base % season
+            try:
+                r = requests.get(url, timeout=40, headers=dict(HEAD, **{
+                    "x-fantasy-filter": json.dumps(flt)}))
+            except Exception as e:
+                log("보유율 시도 %d/%d명: 접속 실패 %s" % (season, limit, e))
+                continue
+            if r.status_code != 200:
+                log("보유율 시도 %d/%d명: HTTP %s" % (season, limit, r.status_code))
+                continue
+            try:
+                rows = _hot_rows(r.json())
+            except Exception as e:
+                log("보유율 시도 %d/%d명: 해석 실패 %s" % (season, limit, e))
+                continue
+            owned = {}
+            for x in rows:
+                if x["key"] and x["key"] not in owned:
+                    owned[x["key"]] = x["owned"]
+            vals = [v for v in owned.values()]
+            log("보유율 시도 %d/%d명: 받은 선수 %d명, 최고 %s%%, 최저 %s%%" % (
+                season, limit, len(owned), max(vals) if vals else "-", min(vals) if vals else "-"))
+            if len(owned) >= 150:
+                return {"map": owned, "n": len(owned), "floor": min(vals)}
+    raise RuntimeError("모든 방식 실패(위 '보유율 시도' 줄 참고)")
+
+
 # ---------------------------------------------------------------- 부상 소식
 def _walk_injuries(node, out):
     if isinstance(node, dict):
@@ -421,6 +458,19 @@ def main():
         log("인기 실패: %s" % e)
         res["hot"] = old.get("hot", [])
         status["hot"] = "이전값 유지: %s" % e
+
+    try:
+        ow = collect_owned()
+        res["owned"] = ow["map"]
+        res["owned_n"] = ow["n"]
+        res["owned_floor"] = ow["floor"]
+        status["owned"] = "ok"
+    except Exception as e:
+        log("보유율 실패: %s" % e)
+        res["owned"] = old.get("owned", {})
+        res["owned_n"] = old.get("owned_n", 0)
+        res["owned_floor"] = old.get("owned_floor", 0)
+        status["owned"] = "이전값 유지: %s" % e
 
     try:
         res["inj"] = collect_injuries()
