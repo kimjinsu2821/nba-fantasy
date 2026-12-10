@@ -154,6 +154,11 @@ textarea#mx{font-size:12px;margin-top:6px}
 .lnk2{color:var(--pri);font-size:12px;font-weight:600;margin-left:6px;cursor:pointer}
 .game[data-act="game"]{cursor:pointer}
 .bt td.g small,.bt td.r small{color:inherit;opacity:.8}
+.tag.rp{background:var(--pri2);color:#fff}
+.tag.nw{background:#14351f;color:var(--grn)}
+.nst{font-size:12px;color:var(--mut);margin:0 0 8px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.nst .chip{padding:5px 11px;font-size:12px;flex:none}
+.nst .bad{color:var(--amb)}
 </style>
 </head>
 <body>
@@ -257,7 +262,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[],RS=null,PA=null,PX={};
 var SP=null,SPK={},PAIRS=[],HOTM={};
 loadRS();
-var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
+var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',rn:'',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
 
 function init(d){
   D=d;
@@ -290,6 +295,9 @@ function init(d){
   computeHot();
   header();
   render();
+  liveLoad();
+  setInterval(function(){if(!document.hidden&&(S.tab==='news'||S.tab==='inj'))liveStale();},30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&(S.tab==='news'||S.tab==='inj'))liveStale();});
 }
 function header(){
   $('#upd').textContent='갱신 '+D.generated_kst+' (한국시간)';
@@ -700,11 +708,186 @@ function kstDT(iso){
 }
 function capName(k){return k.split(' ').map(function(w){return w?w[0].toUpperCase()+w.slice(1):w;}).join(' ');}
 function whoName(k){var p=PK[k];return p?(p.koName||p.name):capName(k);}
-function newsList(){return (EX.news||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;});}
+/* ---------- 3단계: 실시간 뉴스 (브라우저가 직접 받아 옴) ---------- */
+var LV={by:{},items:[],st:{},at:0,busy:false},MERGED=null;
+var REPS=[
+  {n:'Shams Charania',k:['shams charania','shams']},
+  {n:'Adrian Wojnarowski',k:['adrian wojnarowski']},
+  {n:'Chris Haynes',k:['chris haynes']},
+  {n:'Marc Stein',k:['marc stein']},
+  {n:'Jake Fischer',k:['jake fischer']},
+  {n:'Jonathan Givony',k:['jonathan givony']},
+  {n:'Brian Windhorst',k:['brian windhorst']},
+  {n:'Tim MacMahon',k:['tim macmahon']},
+  {n:'Anthony Slater',k:['anthony slater']},
+  {n:'Sam Amick',k:['sam amick']},
+  {n:'Jovan Buha',k:['jovan buha']},
+  {n:'Dave McMenamin',k:['dave mcmenamin']},
+  {n:'Ramona Shelburne',k:['ramona shelburne']},
+  {n:'Jeremy Woo',k:['jeremy woo']},
+  {n:'Kevin O\'Connor',k:['kevin oconnor']},
+  {n:'Chris Mannix',k:['chris mannix']},
+  {n:'Fred Katz',k:['fred katz']},
+  {n:'Jason Quick',k:['jason quick']}
+];
+function repOf(n){
+  var by=' '+norm(n.by||'')+' ',tx=' '+norm((n.t||'')+' '+(n.x||''))+' ',out=[];
+  REPS.forEach(function(r){
+    var ib=r.k.some(function(k){return by.indexOf(' '+k+' ')>=0;});
+    var it=r.k.some(function(k){return tx.indexOf(' '+k+' ')>=0;});
+    if(ib||it)out.push({n:r.n,by:ib});
+  });
+  return out;
+}
+function pdate(s){
+  if(!s)return '';
+  s=String(s).trim().replace(/\s+/g,' ').replace(/ (EST|EDT|CST|CDT|MST|MDT|PST|PDT|GMT|UTC|UT)$/,function(m,z){
+    return ' '+({EST:'-0500',EDT:'-0400',CST:'-0600',CDT:'-0500',MST:'-0700',MDT:'-0600',PST:'-0800',PDT:'-0700'}[z]||'+0000');
+  });
+  var t=Date.parse(s);
+  return isNaN(t)?'':new Date(t).toISOString();
+}
+function lkey(l){
+  var m=/\/id\/(\d+)/.exec(l||'');
+  if(m)return 'e'+m[1];
+  return String(l||'').replace(/[?#].*$/,'').replace(/\/+$/,'').toLowerCase();
+}
+function htmlText(h){
+  if(!h)return '';
+  try{return (new DOMParser().parseFromString(h,'text/html').body.textContent||'').replace(/\s+/g,' ').trim();}
+  catch(e){return String(h).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}
+}
+function fetchTxt(url){
+  var ac=window.AbortController?new AbortController():null;
+  var to=setTimeout(function(){if(ac)ac.abort();},12000);
+  return fetch(url,ac?{signal:ac.signal}:{}).then(function(r){
+    clearTimeout(to);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.text();
+  },function(e){clearTimeout(to);throw e;});
+}
+function parseEspnApi(txt){
+  var j=JSON.parse(txt),out=[];
+  (j.articles||[]).forEach(function(a){
+    var l=a.links&&a.links.web&&a.links.web.href;
+    if(!l||!a.headline)return;
+    var d=pdate(a.published||a.lastModified);
+    if(!d)return;
+    var ath=[];
+    (a.categories||[]).forEach(function(c){
+      var n=c&&(c.type==='athlete')&&(c.description||(c.athlete&&c.athlete.description));
+      if(n)ath.push(n);
+    });
+    out.push({t:a.headline,x:a.description||'',l:l,d:d,by:a.byline||'',s:'ESPN',ath:ath});
+  });
+  return out;
+}
+function parseRss(txt,src){
+  var doc=new DOMParser().parseFromString(txt,'text/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw new Error('XML 오류');
+  var its=doc.getElementsByTagName('item'),out=[];
+  for(var i=0;i<its.length;i++){
+    var it=its[i];
+    var g=function(tag){var e=it.getElementsByTagName(tag)[0];return e?(e.textContent||'').trim():'';};
+    var t=htmlText(g('title')),l=g('link'),d=pdate(g('pubDate'));
+    if(!t||!l||!d)continue;
+    out.push({t:t,x:htmlText(g('description')),l:l,d:d,by:htmlText(g('dc:creator')||g('author')),s:src,ath:[]});
+  }
+  return out;
+}
+var LSRC=[
+  {k:'ESPN',get:function(){
+    return fetchTxt('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=30')
+      .catch(function(){return fetchTxt('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/news?limit=10');})
+      .then(parseEspnApi);
+  }},
+  {k:'ESPN RSS',get:function(){return fetchTxt('https://www.espn.com/espn/rss/nba/news').then(function(t){return parseRss(t,'ESPN');});}},
+  {k:'CBS',get:function(){return fetchTxt('https://www.cbssports.com/rss/headlines/nba/').then(function(t){return parseRss(t,'CBS Sports');});}}
+];
+function linkP(it){
+  var h=' '+norm(it.t+' '+it.x+' '+(it.ath||[]).join(' '))+' ',p=[];
+  D.players.forEach(function(q){if(q.key&&h.indexOf(' '+q.key+' ')>=0)p.push(q.key);});
+  return p;
+}
+function merged(){
+  if(MERGED)return MERGED;
+  var lm={},tm={},out=[];
+  function add(n){
+    var lk=lkey(n.l),tk=norm(n.t||'');
+    var ex=lm[lk]||(tk?tm[tk]:null);
+    if(ex){
+      if(n.by&&!ex.by)ex.by=n.by;
+      if(n.p&&n.p.length&&!(ex.p&&ex.p.length))ex.p=n.p;
+      return;
+    }
+    lm[lk]=n;
+    if(tk)tm[tk]=n;
+    out.push(n);
+  }
+  (EX.news||[]).forEach(add);
+  LV.items.forEach(add);
+  out.forEach(function(n){n._t=Date.parse(n.d)||0;n._r=repOf(n);});
+  out.sort(function(a,b){return b._t-a._t;});
+  MERGED=out.slice(0,120);
+  return MERGED;
+}
+function newsList(){return merged();}
+function liveLoad(){
+  if(LV.busy||!D)return;
+  LV.busy=true;
+  newsUi();
+  Promise.all(LSRC.map(function(sr){
+    return sr.get().then(function(items){
+      items.forEach(function(it){it.live=true;it.p=linkP(it);});
+      return {k:sr.k,ok:true,items:items};
+    },function(e){
+      return {k:sr.k,ok:false,err:String((e&&e.message)||e),items:[]};
+    });
+  })).then(function(rs){
+    var any=false;
+    rs.forEach(function(r){
+      LV.st[r.k]={ok:r.ok,n:r.items.length,err:r.err||''};
+      if(r.ok){LV.by[r.k]=r.items;any=true;}
+    });
+    var all=[];
+    LSRC.forEach(function(sr){if(LV.by[sr.k])all=all.concat(LV.by[sr.k]);});
+    LV.items=all;
+    if(any)LV.at=Date.now();
+    LV.busy=false;
+    MERGED=null;
+    newsUi();
+  });
+}
+function liveStale(){if(!LV.busy&&Date.now()-LV.at>60000)liveLoad();}
+function newsUi(){
+  if(S.tab==='news'&&$('#nlist')){
+    if($('#nstat'))$('#nstat').innerHTML=nstatHtml();
+    $('#nlist').innerHTML=nlistHtml();
+  }
+}
+function nstatHtml(){
+  var parts=LSRC.map(function(sr){
+    var st=LV.st[sr.k];
+    if(!st)return esc(sr.k)+' 대기';
+    return st.ok?esc(sr.k)+' '+st.n+'건':'<span class="bad">'+esc(sr.k)+' 실패</span>';
+  });
+  var by=0,tx=0;
+  merged().forEach(function(n){
+    if(n._r.length){if(n._r.some(function(r){return r.by;}))by++;else tx++;}
+  });
+  var wb=LV.items.filter(function(n){return n.by;}).length;
+  var h='<div>'+(LV.busy?'새 기사 불러오는 중...':(LV.at?'마지막 갱신 '+kstDT(new Date(LV.at).toISOString())+' (한국시간) · 앱이 열려 있으면 약 1.5분마다 자동 갱신':'아직 불러오지 못했습니다'))
+    +'<br>실시간 출처: '+parts.join(' · ')
+    +'<br>기자 인식: 작성자 표기 '+by+'건 · 본문 언급 '+tx+'건 (실시간 기사 '+LV.items.length+'건 중 작성자 표기 '+wb+'건)</div>'
+    +'<button class="chip" data-act="nrefresh">새로고침</button>';
+  return h;
+}
 function nrow(n){
   var who=(n.p||[]).slice(0,4).map(function(k){return '<span class="tag">'+esc(whoName(k))+'</span>';}).join('');
+  var rp=(n._r||repOf(n)).slice(0,2).map(function(r){return '<span class="tag rp">'+(r.by?'기자 ':'언급 ')+esc(r.n)+'</span>';}).join('');
+  var nw=n.live?'<span class="tag nw">새 기사</span>':'';
   var tt=n.tk||n.t,xx=n.xk||n.x;
-  return '<a class="nl" href="'+esc(n.l)+'" target="_blank" rel="noopener"><div class="t">'+esc(tt)+'</div>'+(xx?'<div class="nx">'+esc(xx)+'</div>':'')+(n.tk&&n.tk!==n.t?'<div class="og">'+esc(n.t)+'</div>':'')+'<div class="m">'+esc(n.s||'')+' · '+kstDT(n.d)+' (한국시간) '+who+'</div></a>';
+  return '<a class="nl" href="'+esc(n.l)+'" target="_blank" rel="noopener"><div class="t">'+esc(tt)+'</div>'+(xx?'<div class="nx">'+esc(xx)+'</div>':'')+(n.tk&&n.tk!==n.t?'<div class="og">'+esc(n.t)+'</div>':'')+'<div class="m">'+esc(n.s||'')+' · '+kstDT(n.d)+' (한국시간) '+nw+rp+who+'</div></a>';
 }
 function nlistHtml(){
   var mine={};
@@ -712,19 +895,31 @@ function nlistHtml(){
   var list=newsList().filter(function(n){
     if(S.nf==='linked')return (n.p||[]).length>0;
     if(S.nf==='mine')return (n.p||[]).some(function(k){return mine[k];});
+    if(S.nf==='rep')return (n._r||[]).some(function(r){return !S.rn||r.n===S.rn;});
     return true;
   });
   if(!list.length){
-    return '<div class="mut" style="padding:14px 0">'+(S.nf==='mine'?'내 로스터 선수와 연결된 뉴스가 지금은 없습니다.':'표시할 뉴스가 없습니다.')+'</div>';
+    var msg=S.nf==='mine'?'내 로스터 선수와 연결된 뉴스가 지금은 없습니다.':S.nf==='rep'?'지금 목록에는 특종 기자 기사가 없습니다. 새 기사가 들어오면 자동으로 나타납니다.':'표시할 뉴스가 없습니다.';
+    return '<div class="mut" style="padding:14px 0">'+msg+'</div>';
   }
   return '<div class="card">'+list.map(nrow).join('')+'</div>';
 }
+function repChips(){
+  var cnt={};
+  newsList().forEach(function(n){(n._r||[]).forEach(function(r){cnt[r.n]=(cnt[r.n]||0)+1;});});
+  var names=REPS.map(function(r){return r.n;}).filter(function(n){return cnt[n];});
+  if(!names.length)return '';
+  var h='<div class="chips"><button class="chip'+(S.rn?'':' on')+'" data-act="rn" data-id="">전체 기자</button>';
+  names.forEach(function(n){h+='<button class="chip'+(S.rn===n?' on':'')+'" data-act="rn" data-id="'+esc(n)+'">'+esc(n)+' '+cnt[n]+'</button>';});
+  return h+'</div>';
+}
 function viewNews(){
-  if(!(EX.news||[]).length)return '<div class="mut" style="padding:20px 0">뉴스 데이터가 아직 없습니다. 추가 수집이 한 번 성공하면 나타납니다.</div>';
-  var fs=[['all','전체'],['linked','선수 연결'],['mine','내 로스터']];
+  var fs=[['all','전체'],['rep','특종 기자'],['linked','선수 연결'],['mine','내 로스터']];
   var h='<div class="seg">';
   fs.forEach(function(x){h+='<button class="'+(S.nf===x[0]?'on':'')+'" data-act="nf" data-id="'+x[0]+'">'+x[1]+'</button>';});
-  return h+'</div><div class="sub" style="margin-bottom:8px">Yahoo Sports와 ESPN의 NBA 최신 기사입니다. 제목이나 설명에 선수 이름이 있으면 그 선수와 연결합니다. 제목과 설명은 자동 번역이라 어색할 수 있고, 회색 글씨가 영어 원제목입니다. 선수 연결은 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 영어 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
+  h+='</div><div class="nst" id="nstat">'+nstatHtml()+'</div>';
+  if(S.nf==='rep')h+=repChips();
+  return h+'<div class="sub" style="margin-bottom:8px">ESPN·CBS 기사는 앱이 직접 받아 오고, Yahoo 등 나머지는 GitHub 자동 수집분입니다. \'새 기사\' 표시는 아직 번역 전인 영어 기사이고, 자동 수집이 돌면 번역됩니다. 기자 표시는 작성자 표기가 있으면 \'기자\', 제목·설명에 이름만 나오면 \'언급\'입니다. 선수 연결은 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 영어 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
 }
 function teamListHtml(){
   var tf=S.tf;
@@ -1717,7 +1912,7 @@ document.addEventListener('click',function(e){
   }
   if(!t)return;
   var a=t.dataset.act,id=t.dataset.id;
-  if(a==='tab'){S.tab=id;render();window.scrollTo(0,0);}
+  if(a==='tab'){S.tab=id;render();window.scrollTo(0,0);if(id==='news'||id==='inj')liveStale();}
   else if(a==='wk'){S.wk=+id;S.date=null;render();}
   else if(a==='date'){S.date=id;render();}
   else if(a==='open'){if(e.target.closest('a'))return;openP(id);}
@@ -1781,6 +1976,8 @@ document.addEventListener('click',function(e){
   else if(a==='mw'){S.mw=+id;render();}
   else if(a==='tdk'){S.tdk=id;render();}
   else if(a==='nf'){S.nf=id;render();}
+  else if(a==='rn'){S.rn=(S.rn===id?'':id);render();}
+  else if(a==='nrefresh'){liveLoad();}
   else if(a==='hotmore'){S.hotAll=!S.hotAll;render();}
   else if(a==='mine'){S.onlyMine=!S.onlyMine;render();}
   else if(a==='inj'){
