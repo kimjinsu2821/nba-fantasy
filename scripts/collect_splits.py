@@ -19,7 +19,8 @@ MIN_WITHOUT = 2       # 수혜 후보의 최소 '결장 시 출전 경기 수'
 MIN_GAIN = 3.0        # 출전 시간이 이만큼(분) 이상 늘어난 선수만 후보
 TOP_N = 6
 PLAYERS_OUT = "docs/players_all.json"   # 전 선수 기록지 (앱 선수 탭/상세용)
-TEAMDEF_OUT = "docs/team_def.json"      # 팀별 '상대에게 내준 기록' (상대 팀 약점)
+MATCHUP_OUT = "docs/matchup.json"       # 팀별 허용 기록·슛 유형·포지션별 허용 기록·맞대결 (매치업 화면)
+UPGRADE_MAX = 500     # 한 번 실행에서 예전 형식 경기를 다시 받는 최대 수
 VS_OUT = "docs/vs.json"                 # 선수별 상대 팀 맞대결 누적 (상대 전적)
 
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
@@ -62,6 +63,7 @@ def split_made(s):
 def parse_game(j, ev_id, date):
     """박스스코어 -> 압축 기록. 못 읽으면 None."""
     teams = {}
+    has_or = False
     for t in (j.get("boxscore", {}) or {}).get("players", []) or []:
         tm = t.get("team") or {}
         tid = str(tm.get("id"))
@@ -69,6 +71,8 @@ def parse_game(j, ev_id, date):
         for blk in t.get("statistics", []) or []:
             labels = blk.get("labels") or blk.get("names") or []
             idx = {l: k for k, l in enumerate(labels)}
+            if "OREB" in idx:
+                has_or = True
             for a in blk.get("athletes", []) or []:
                 ath = a.get("athlete") or {}
                 st = a.get("stats") or []
@@ -82,17 +86,18 @@ def parse_game(j, ev_id, date):
                     return st[k] if k is not None and k < len(st) else None
                 mn = num(g("MIN"))
                 fgm, fga = split_made(g("FG"))
-                tpm, _ = split_made(g("3PT"))
+                tpm, tpa = split_made(g("3PT"))
                 ftm, fta = split_made(g("FT"))
                 row.update({"m": mn, "pts": num(g("PTS")), "reb": num(g("REB")), "ast": num(g("AST")),
                             "stl": num(g("STL")), "blk": num(g("BLK")), "to": num(g("TO")),
-                            "tpm": tpm, "fgm": fgm, "fga": fga, "ftm": ftm, "fta": fta})
+                            "tpm": tpm, "tpa": tpa, "oreb": num(g("OREB")),
+                            "fgm": fgm, "fga": fga, "ftm": ftm, "fta": fta})
                 plist.append(row)
         if plist:
             teams[tid] = {"ab": tm.get("abbreviation"), "nm": tm.get("displayName"), "p": plist}
     if len(teams) != 2:
         return None
-    return {"id": str(ev_id), "date": date, "teams": teams}
+    return {"id": str(ev_id), "date": date, "teams": teams, "v": 2, "o": 1 if has_or else 0}
 
 def load_cache():
     if os.path.exists(CACHE):
@@ -193,6 +198,33 @@ def collect(cache):
     cache["scanned"] = sorted(scanned)
     cache["info_done"] = sorted(info_done)
     return new_games, fails
+
+def upgrade_cache(cache):
+    """예전 형식(3점 시도·공격 리바운드가 없는)으로 저장된 경기를 다시 받아 채운다.
+    실패하면 예전 기록을 그대로 두고, 다음 실행에서 다시 시도한다."""
+    old = [g for g in cache["games"].values() if g.get("v") != 2]
+    if not old:
+        return 0, 0, 0
+    log("예전 형식 경기 %d개를 다시 받아 3점 시도 등을 채웁니다" % len(old))
+    done = fails = 0
+    todo = sorted(old, key=lambda x: (x["date"], x["id"]))[:UPGRADE_MAX]
+    for g in todo:
+        sj, sc = get_json(BASE + "summary?event=" + g["id"])
+        time.sleep(0.4)
+        if sj is None:
+            fails += 1
+            if fails >= 10:
+                log("  다시 받기 실패가 계속되어 멈춤 (다음 실행에서 이어서 받습니다)")
+                break
+            continue
+        ng = parse_game(sj, g["id"], g["date"])
+        if ng is None or set(ng["teams"].keys()) != set(g["teams"].keys()):
+            fails += 1
+            continue
+        cache["games"][g["id"]] = ng
+        done += 1
+    left = sum(1 for g in cache["games"].values() if g.get("v") != 2)
+    return done, fails, left
 
 def fmt9(w, wo):
     """뛸 때 -> 빠졌을 때, 9카테고리 + 출전 시간"""
@@ -445,47 +477,104 @@ def build_players(cache, rosters, roster_ok):
 
 SUM_KEYS = ["m", "pts", "reb", "ast", "stl", "blk", "tpm", "to", "fgm", "fga", "ftm", "fta"]
 
-def build_team_def(cache):
-    """팀별로 '상대 선수들이 이 팀을 상대로 낸 기록'을 경기당 평균으로 모은다 (상대 팀 약점 판단용).
-    출전한 상대 선수 전원의 합계이며, 팀 이름은 ESPN 약자를 쓴다."""
+GRP = {"PG": "G", "SG": "G", "G": "G", "SF": "W", "F": "W", "GF": "W", "PF": "B", "C": "B", "FC": "B"}
+MX_KEYS = ["pts", "reb", "ast", "stl", "blk", "to", "tpm", "fgm", "fga", "ftm", "fta"]   # 모든 경기에 있는 항목
+SH_KEYS = ["tpa", "tpm", "fga", "fgm", "fta", "oreb", "to"]                              # 3점 시도 등: 새 형식 경기에만 있음
+GRP_KEYS = ["m", "pts", "reb", "ast", "stl", "blk", "to", "tpm", "fgm", "fga", "ftm", "fta"]
+
+def perf_score(r):
+    return r.get("pts", 0) + r.get("reb", 0) + r.get("ast", 0) + 2 * (r.get("stl", 0) + r.get("blk", 0)) - r.get("to", 0)
+
+def build_matchup(cache, pos_map):
+    """매치업 화면용 파일.
+    - off: 그 팀 선수들이 낸 기록(경기당), al: 그 팀 상대 선수들이 낸 기록(경기당 = 허용 기록)
+    - sh: 3점 시도·공격 리바운드가 있는 경기만으로 낸 슛 유형·경기 속도 (n = 그런 경기 수)
+    - grp: 상대 선수를 포지션 그룹(G 가드 / W 윙 / B 빅맨)으로 나눈 허용 기록(경기당 합계, 분 포함)
+    - h2h: 두 팀의 이번 시즌 맞대결과 활약 선수
+    포지션은 ESPN 현재 로스터의 포지션이라, 로스터에 없는 선수는 그룹에서 빠진다(전체 기록에는 들어간다)."""
     games = sorted(cache["games"].values(), key=lambda g: (g["date"], g["id"]))
-    acc = {}
+    info = cache.get("info", {})
+    acc, h2h = {}, {}
+    pos_min = pos_known = 0.0
+    shot_games = 0
     for g in games:
         tl = list(g["teams"].items())
         if len(tl) != 2:
             continue
+        v2 = g.get("v") == 2
+        if v2:
+            shot_games += 1
+        sides = [(tid, t, [p for p in t["p"] if p.get("m", 0) > 0]) for tid, t in tl]
         for i in (0, 1):
-            ab = tl[i][1].get("ab")
-            opp = tl[1 - i][1]
-            rows = [p for p in opp["p"] if p.get("m", 0) > 0]
-            if not ab or not rows:
+            tid, t, rows = sides[i]
+            otid, ot, orows = sides[1 - i]
+            ab = t.get("ab")
+            if not ab or not rows or not orows:
                 continue
-            a = acc.setdefault(ab, {"g": 0})
+            a = acc.setdefault(ab, {"g": 0, "off": {}, "al": {}, "grp": {},
+                                    "sn": 0, "pn": 0, "poss": 0.0, "so": {}, "sa": {}})
             a["g"] += 1
-            for k in SUM_KEYS:
-                if k == "m":
+            own = {k: sum(r.get(k, 0.0) for r in rows) for k in MX_KEYS + SH_KEYS}
+            opp = {k: sum(r.get(k, 0.0) for r in orows) for k in MX_KEYS + SH_KEYS}
+            for k in MX_KEYS:
+                a["off"][k] = a["off"].get(k, 0.0) + own[k]
+                a["al"][k] = a["al"].get(k, 0.0) + opp[k]
+            if v2:
+                a["sn"] += 1
+                for k in SH_KEYS:
+                    a["so"][k] = a["so"].get(k, 0.0) + own[k]
+                    a["sa"][k] = a["sa"].get(k, 0.0) + opp[k]
+                if g.get("o"):
+                    po = own["fga"] + 0.44 * own["fta"] - own["oreb"] + own["to"]
+                    pp = opp["fga"] + 0.44 * opp["fta"] - opp["oreb"] + opp["to"]
+                    a["poss"] += (po + pp) / 2.0
+                    a["pn"] += 1
+            for p in orows:
+                pos_min += p["m"]
+                gp = GRP.get(str(pos_map.get(p["id"]) or "").upper())
+                if not gp:
                     continue
-                a[k] = a.get(k, 0.0) + sum(r.get(k, 0.0) for r in rows)
+                pos_known += p["m"]
+                d = a["grp"].setdefault(gp, {})
+                for k in GRP_KEYS:
+                    d[k] = d.get(k, 0.0) + p.get(k, 0.0)
+        # 맞대결 기록
+        ab0, ab1 = sides[0][1].get("ab"), sides[1][1].get("ab")
+        inf = info.get(g["id"])
+        if ab0 and ab1 and inf and sides[0][2] and sides[1][2]:
+            sc = inf.get("s", {})
+            tid2ab = {sides[0][0]: ab0, sides[1][0]: ab1}
+            top = {}
+            for tid, t, rows in sides:
+                best = sorted(rows, key=lambda r: -perf_score(r))[:3]
+                top[tid2ab[tid]] = [[r.get("n"), r["id"], iv(r["m"]), iv(r["pts"]), iv(r["reb"]), iv(r["ast"]),
+                                     iv(r["stl"]), iv(r["blk"]), iv(r["tpm"]), iv(r["to"])] for r in best]
+            key = "|".join(sorted([ab0, ab1]))
+            h2h.setdefault(key, []).append({"d": g["date"], "h": tid2ab.get(inf.get("h")),
+                                            "s": {tid2ab[k]: v for k, v in sc.items() if k in tid2ab}, "top": top})
     teams = {}
     for ab, a in acc.items():
         n = a["g"]
         if n < 1:
             continue
-        fga, fta = a.get("fga", 0.0), a.get("fta", 0.0)
-        teams[ab] = {"g": n,
-                     "pts": round(a.get("pts", 0) / n, 1), "reb": round(a.get("reb", 0) / n, 1),
-                     "ast": round(a.get("ast", 0) / n, 1), "stl": round(a.get("stl", 0) / n, 1),
-                     "blk": round(a.get("blk", 0) / n, 1), "tpm": round(a.get("tpm", 0) / n, 1),
-                     "to": round(a.get("to", 0) / n, 1),
-                     "fgp": round(a.get("fgm", 0) / fga * 100, 1) if fga > 0 else None,
-                     "fga": round(fga / n, 1),
-                     "ftp": round(a.get("ftm", 0) / fta * 100, 1) if fta > 0 else None,
-                     "fta": round(fta / n, 1)}
+        t = {"g": n,
+             "off": {k: round(v / n, 2) for k, v in a["off"].items()},
+             "al": {k: round(v / n, 2) for k, v in a["al"].items()},
+             "grp": {gp: {k: round(v / n, 2) for k, v in d.items()} for gp, d in a["grp"].items()}}
+        sn = a["sn"]
+        if sn >= 1:
+            t["sh"] = {"n": sn, "pace": round(a["poss"] / a["pn"], 1) if a["pn"] else None,
+                       "o": {k: round(v / sn, 2) for k, v in a["so"].items()},
+                       "a": {k: round(v / sn, 2) for k, v in a["sa"].items()}}
+        teams[ab] = t
     if not teams:
         return None
-    return {"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"),
-            "meta": {"games": len(games), "lastGame": games[-1]["date"] if games else None},
-            "teams": teams}
+    for k in h2h:
+        h2h[k].sort(key=lambda x: x["d"])
+    meta = {"games": len(games), "lastGame": games[-1]["date"] if games else None,
+            "shotGames": shot_games, "posCover": round(pos_known / pos_min, 3) if pos_min > 0 else 0}
+    return {"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"), "meta": meta,
+            "teams": teams, "h2h": h2h}
 
 def build_vs(cache):
     """선수별 '상대 팀별 이번 시즌 맞대결 합계'. 행: [경기수, 분, 득점, 리바, 어시, 스틸, 블락, 3점, TO, FGM, FGA, FTM, FTA, 마지막 경기일]"""
@@ -522,7 +611,7 @@ def main():
     os.makedirs("docs", exist_ok=True)
     cache = load_cache()
     log("시작: 저장된 경기 %d개" % len(cache["games"]))
-    status = {"collect": "ok", "analyze": "ok", "players": "ok", "teamdef": "ok", "vs": "ok"}
+    status = {"collect": "ok", "analyze": "ok", "players": "ok", "matchup": "ok", "vs": "ok"}
     new_games, fails = 0, 0
     try:
         new_games, fails = collect(cache)
@@ -530,6 +619,14 @@ def main():
         status["collect"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
         log("수집 중 오류: " + status["collect"])
     log("새로 받은 경기 %d개, 실패 %d개, 전체 %d개" % (new_games, fails, len(cache["games"])))
+    try:
+        up_done, up_fail, up_left = upgrade_cache(cache)
+        if up_done or up_fail or up_left:
+            log("예전 형식 경기 다시 받기: 완료 %d개, 실패 %d개, 아직 남음 %d개" % (up_done, up_fail, up_left))
+            if up_left:
+                status["matchup"] = "3점 시도 미수집 경기 %d개 남음(다음 실행에서 이어서 받음)" % up_left
+    except Exception as e:
+        log("다시 받기 중 오류: %s %s" % (type(e).__name__, str(e)[:100]))
     if fails:
         status["collect"] = "partial (%d 실패)" % fails
     # 수집 결과(캐시) 저장
@@ -564,6 +661,7 @@ def main():
         if status["analyze"] == "ok":
             status["analyze"] = "경기 데이터 없음"
     # 전 선수 기록지 (로스터 전체)
+    pl = None
     try:
         rosters, rok = fetch_rosters(cache) if cache["games"] else ({}, 0)
         pl = build_players(cache, rosters, rok)
@@ -580,19 +678,30 @@ def main():
     except Exception as e:
         status["players"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
         log("전 선수 기록지 오류: " + status["players"])
-    # 팀별 '상대에게 내준 기록' (상대 팀 약점)
+    # 매치업 파일 (팀별 허용 기록·슛 유형·포지션별 허용 기록·맞대결)
     try:
-        td = build_team_def(cache)
-        if td:
-            with open(TEAMDEF_OUT, "w", encoding="utf-8") as f:
-                json.dump(td, f, ensure_ascii=False, separators=(",", ":"))
-            gs = [v["g"] for v in td["teams"].values()]
-            log("상대 팀 약점 표: %d팀 (팀당 %d~%d경기)" % (len(td["teams"]), min(gs), max(gs)))
+        pos_map = {}
+        if pl:
+            pos_map = {pid: v.get("p") for pid, v in pl["players"].items() if v.get("p")}
+        mx = build_matchup(cache, pos_map)
+        if mx:
+            with open(MATCHUP_OUT, "w", encoding="utf-8") as f:
+                json.dump(mx, f, ensure_ascii=False, separators=(",", ":"))
+            gs = [v["g"] for v in mx["teams"].values()]
+            m = mx["meta"]
+            n_h2h = sum(len(v) for v in mx["h2h"].values())
+            log("매치업 파일: %d팀 (팀당 %d~%d경기), 맞대결 기록 %d경기, 포지션 확인 비율 %.0f%%, 3점 시도 수집 경기 %d/%d, 파일 %d KB"
+                % (len(mx["teams"]), min(gs), max(gs), n_h2h, m["posCover"] * 100, m["shotGames"], m["games"],
+                   os.path.getsize(MATCHUP_OUT) // 1024))
+            if m["shotGames"] < m["games"] and status["matchup"] == "ok":
+                status["matchup"] = "3점 시도 미수집 경기 %d개" % (m["games"] - m["shotGames"])
+            if m["posCover"] < 0.8:
+                log("  주의: 포지션을 확인한 비율이 낮아 포지션별 허용 기록은 참고용입니다")
         else:
-            status["teamdef"] = "경기 데이터 없음"
+            status["matchup"] = "경기 데이터 없음"
     except Exception as e:
-        status["teamdef"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
-        log("상대 팀 약점 오류: " + status["teamdef"])
+        status["matchup"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
+        log("매치업 파일 오류: " + status["matchup"])
     # 선수별 상대 전적
     try:
         vs = build_vs(cache)
