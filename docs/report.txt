@@ -1,8 +1,8 @@
-수집 시작(UTC) 2026-12-09T22:57:27+00:00 / 미국 동부 기준 오늘 2026-12-09
+수집 시작(UTC) 2026-12-10T09:09:14+00:00 / 미국 동부 기준 오늘 2026-12-10
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 175경기, 시간 붙은 경기 157, 날짜 불일치 0
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 182경기, 시간 붙은 경기 164, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-09': 13, '2026-12-24': 5}
-    예시 2026-12-08: [{'away': 'BOS', 'home': 'ATL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-08', 'kst': '09:00', 'kst_date': '2026-12-09', 'state': 'post'}, {'away': 'SAS', 'home': 'MEM', 'src': 'yahoo', 'et': '21:30', 'et_date': '2026-12-08', 'kst': '11:30', 'kst_date': '2026-12-09', 'state': 'post'}]
+    예시 2026-12-09: [{'away': 'CHI', 'home': 'ORL', 'src': 'yahoo'}, {'away': 'DET', 'home': 'PHI', 'src': 'yahoo'}, {'away': 'IND', 'home': 'WAS', 'src': 'yahoo'}]
 [2] 부상
   부상: 팀 표 28개, 선수 108명, 팀을 못 찾은 표 0개
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/9'}
