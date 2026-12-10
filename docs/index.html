@@ -170,6 +170,7 @@ textarea#mx{font-size:12px;margin-top:6px}
 <button data-act="tab" data-id="players">선수</button>
 <button data-act="tab" data-id="news">뉴스</button>
 <button data-act="tab" data-id="inj">부상</button>
+<button data-act="tab" data-id="wv">추천</button>
 <button data-act="tab" data-id="mine">내 로스터</button>
 </nav>
 <div id="modal" class="bk" data-act="close" hidden><div class="sheet" id="sheet"></div></div>
@@ -1284,7 +1285,7 @@ function closeM(){S.open=null;$('#modal').hidden=true;}
 /* ---------- 공통 ---------- */
 function render(){
   Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.dataset.id===S.tab);});
-  var v=S.tab==='sched'?viewSched():S.tab==='players'?viewPlayers():S.tab==='news'?viewNews():S.tab==='inj'?viewInj():viewMine();
+  var v=S.tab==='sched'?viewSched():S.tab==='players'?viewPlayers():S.tab==='news'?viewNews():S.tab==='inj'?viewInj():S.tab==='wv'?viewWaiver():viewMine();
   $('#main').innerHTML=v;
 }
 
@@ -1975,6 +1976,15 @@ document.addEventListener('click',function(e){
   else if(a==='game'){if(e.target.closest('a'))return;openG(id);}
   else if(a==='mw'){S.mw=+id;render();}
   else if(a==='tdk'){S.tdk=id;render();}
+  else if(a==='wf'){
+    var F=S.wf;
+    if(id==='rise')F.rise=!F.rise;
+    else if(id==='nx4')F.nx4=!F.nx4;
+    else if(id==='low')F.low=!F.low;
+    else if(id==='more')F.more=!F.more;
+    else if(id.indexOf('pos:')===0)F.pos=id.slice(4);
+    render();
+  }
   else if(a==='nf'){S.nf=id;render();}
   else if(a==='rn'){S.rn=(S.rn===id?'':id);render();}
   else if(a==='nrefresh'){liveLoad();}
@@ -2009,6 +2019,155 @@ document.addEventListener('input',function(e){
   if(e.target.id==='bq'){S.bq=e.target.value;S.bmax=30;if($('#blist'))$('#blist').innerHTML=benListHtml();}
   if(e.target.id==='iq'){S.iq=e.target.value;$('#ilist').innerHTML=ilistHtml();}
 });
+
+/* ---------- 4단계: 웨이버 추천 ---------- */
+S.wf={rise:false,nx4:false,pos:'',low:false,more:false};
+function wvActive(){return RS.lists[RS.active];}
+function wvNeeds(ids){
+  var ps=ids.map(function(id){return PB[id];}).filter(function(p){return p&&p.z&&p._ss;});
+  if(ps.length<3)return null;
+  ps.sort(function(a,b){return (b._ss.min||0)-(a._ss.min||0);});
+  var top=ps.slice(0,10),cats=catsOf(),avg={};
+  cats.forEach(function(k){
+    var v=top.map(function(p){return p.z[k];}).filter(function(x){return x!=null;});
+    avg[k]=v.length?v.reduce(function(a,b){return a+b;},0)/v.length:null;
+  });
+  var arr=cats.filter(function(k){return avg[k]!=null;}).map(function(k){return [k,avg[k]];});
+  arr.sort(function(a,b){return a[1]-b[1];});
+  var weak=arr.filter(function(a){return a[1]<=-0.3;}).slice(0,4);
+  var fallback=false;
+  if(!weak.length){weak=arr.slice(0,2);fallback=true;}
+  var strong=arr.filter(function(a){return a[1]>=0.3;}).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+  return {n:top.length,weak:weak,strong:strong,fallback:fallback};
+}
+function wvCond(p){
+  var c=condOf(p),r={adj:0,chips:'',out:false,rise:false};
+  if(!c)return r;
+  if(c.out){r.out=true;return r;}
+  if(c.label==='상승세'){r.adj+=1;r.rise=true;}
+  else if(c.label==='하락세'){r.adj-=1;}
+  if(c.label)r.chips+='<span class="zc'+(c.cls?' '+c.cls:'')+'">컨디션 '+c.label+'</span>';
+  if(c.ret){
+    if(c.ret.back)r.chips+='<span class="zc lw">복귀 '+c.ret.rn+'경기째</span>';
+    else{r.adj-=0.5;r.chips+='<span class="zc neg">'+esc(c.ret.txt)+'</span>';}
+  }
+  return r;
+}
+function wvCands(ids,needs){
+  var mine={};
+  allMineIds().forEach(function(id){mine[id]=1;});
+  var wk1=weekDates(1),skipOut=0,out=[];
+  D.players.forEach(function(p){
+    if(mine[p.bbr]||p._off||!p.z||!p._ss)return;
+    if(p.g!=null&&p.g<(S.wf.low?3:8))return;
+    if((p._ss.min||0)<(S.wf.low?10:15))return;
+    var yi=INJ[p.key];
+    var yout=!!(yi&&/^out/i.test(yi.status));
+    var cd=wvCond(p);
+    if(yout||cd.out){skipOut++;return;}
+    var r={p:p,why:[],cd:cd,yi:yi};
+    var fit=0,helps=[];
+    if(needs){
+      needs.weak.forEach(function(a){
+        var k=a[0],z=p.z[k];
+        if(z==null)return;
+        var w=Math.max(0.3,Math.min(1.5,-a[1]));
+        fit+=w*Math.max(-2,Math.min(3,z));
+        if(z>=0.5)helps.push([k,z]);
+      });
+      helps.sort(function(a,b){return b[1]-a[1];});
+    }
+    var zs=zsum(p._s);
+    if(zs==null)zs=0;
+    var left=leftThisWeek(p.team),nx=teamWeek(p.team,wk1).n;
+    var ms=0;
+    if(TDZ){
+      upcoming(p,4).forEach(function(u){
+        var ft=matchFit(p,u.opp);
+        if(ft)ms+=Math.max(-2,Math.min(2,ft.s));
+      });
+    }
+    var inj=yi?-1:0;
+    r.helps=helps;r.zs=zs;r.left=left;r.nx=nx;r.ms=ms;
+    r.score=fit+0.25*zs+cd.adj+0.25*(left+nx)+0.2*ms+inj;
+    out.push(r);
+  });
+  r_sort(out);
+  return {list:out,skipOut:skipOut};
+}
+function r_sort(a){a.sort(function(x,y){return y.score-x.score;});}
+function wvRow(r,i){
+  var p=r.p,hm=HOTM[p.key];
+  var sub=(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+' · PTS '+f(p.pts)+' REB '+f(p.reb)+' AST '+f(p.ast)+(hm&&hm.owned!=null?' · ESPN 보유율 '+f(hm.owned)+'%':'');
+  var ch='';
+  if(r.helps&&r.helps.length){
+    ch+='<span class="sw">보강</span>';
+    r.helps.slice(0,3).forEach(function(a){ch+='<span class="zc">'+ZSHORT[a[0]]+' '+bsign(a[1],1)+'</span>';});
+  }
+  ch+=r.cd.chips;
+  ch+='<span class="zc lw">이번 주 남은 '+r.left+'경기 · 다음 주 '+r.nx+'경기</span>';
+  if(r.ms>=1)ch+='<span class="zc">다가오는 상대와 잘 맞음</span>';
+  else if(r.ms<=-1)ch+='<span class="zc neg">상대가 막는 편</span>';
+  if(r.yi)ch+='<span class="zc neg">부상 '+esc(r.yi.status)+'</span>';
+  if(p.g!=null&&p.g<10)ch+='<span class="zc lw">표본 적음 '+p.g+'경기</span>';
+  return '<div class="row" data-act="open" data-id="'+esc(p.bbr)+'">'+avatar(p,44)+'<div class="grow"><div class="nm"><span class="mut">'+(i+1)+'.</span> '+esc(p.name)+injBadge(p)+'</div><div class="sub">'+sub+'</div><div class="swl">'+ch+'</div></div><div class="stats"><div><b class="'+(r.score>=0?'up':'')+'">'+bsign(r.score,1)+'</b><span>추천 점수</span></div></div><button class="star" data-act="star" data-id="'+esc(p.bbr)+'">☆</button></div>';
+}
+function wvDropHtml(ids){
+  var rows=ids.map(function(id){return PB[id];}).filter(function(p){return p&&p.z&&p._ss;}).map(function(p){
+    var zs=zsum(p._s);
+    if(zs==null)zs=0;
+    var cd=wvCond(p),yi=INJ[p.key],yout=!!(yi&&/^out/i.test(yi.status));
+    return {p:p,zs:zs,cd:cd,yout:yout,v:zs+cd.adj+(yout||cd.out?-2:0)};
+  });
+  if(rows.length<6)return '';
+  rows.sort(function(a,b){return a.v-b.v;});
+  var h='<h3>내보낼 후보 (참고)</h3><div class="sub">내 로스터에서 시즌 종합 가치가 낮고 컨디션·부상 상태가 나쁜 순서입니다. 같은 포지션 대체 가능 여부와 리그 규칙(IL 슬롯 등)은 반영하지 않았으니 참고만 하세요.</div><div class="card" style="margin-top:8px">';
+  rows.slice(0,3).forEach(function(r){
+    var p=r.p;
+    h+='<div class="row" data-act="open" data-id="'+esc(p.bbr)+'">'+avatar(p,40)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+'</div><div class="swl"><span class="zc'+(r.zs<0?' neg':' lw')+'">시즌 종합 '+bsign(r.zs,1)+'</span>'+r.cd.chips+(r.cd.out?'<span class="zc neg">연속 결장 중</span>':'')+(r.yout?'<span class="zc neg">Yahoo Out</span>':'')+'</div></div></div>';
+  });
+  return h+'</div>';
+}
+function viewWaiver(){
+  var l=wvActive(),ids=l.ids.filter(function(id){return PB[id];});
+  var h='';
+  if(RS.lists.length>1){
+    h+='<div class="chips" style="margin-top:0">';
+    RS.lists.forEach(function(x,i){h+='<button class="chip'+(i===RS.active?' on':'')+'" data-act="rtab" data-id="'+i+'">'+esc(x.name)+'<small>'+x.ids.filter(function(id){return PB[id];}).length+'/'+x.size+'명</small></button>';});
+    h+='</div>';
+  }
+  if(!ZPOOL)return h+'<div class="mut" style="padding:16px 0">선수 기록을 아직 계산하지 못했습니다. 잠시 뒤 다시 열어 주세요.</div>';
+  var needs=wvNeeds(ids);
+  h+='<h3 style="margin-top:4px">웨이버 추천 · '+esc(l.name)+'</h3>';
+  if(needs){
+    h+='<div class="sub">출전 시간 상위 '+needs.n+'명의 평균 기준입니다('+(l.cat==='8'?'8':'9')+'카테고리). 0이 리그 로테이션 선수 평균입니다.</div><div class="swl" style="margin:6px 0">';
+    needs.weak.forEach(function(a){h+='<span class="zc neg">'+(needs.fallback?'상대적 약점 ':'약한 항목 ')+ZSHORT[a[0]]+' '+bsign(a[1],1)+'</span>';});
+    needs.strong.forEach(function(a){h+='<span class="zc">강한 항목 '+ZSHORT[a[0]]+' '+bsign(a[1],1)+'</span>';});
+    h+='</div>';
+  }else{
+    h+='<div class="sub">"'+esc(l.name)+'"에 선수가 3명 이상 있어야 부족한 항목을 찾아 추천합니다. 지금은 팀 사정을 빼고 선수 자체의 가치, 컨디션, 일정만으로 순서를 매겼습니다. 선수 탭에서 이름 옆 별(☆)을 눌러 로스터를 채워 주세요.</div>';
+  }
+  var F=S.wf;
+  var pb=function(k,t){return '<button class="chip'+(F.pos===k?' on':'')+'" data-act="wf" data-id="pos:'+k+'">'+t+'</button>';};
+  h+='<div class="chips"><button class="chip'+(F.rise?' on':'')+'" data-act="wf" data-id="rise">컨디션 상승세만</button><button class="chip'+(F.nx4?' on':'')+'" data-act="wf" data-id="nx4">다음 주 4경기 이상</button><button class="chip'+(F.low?' on':'')+'" data-act="wf" data-id="low">출전 적은 선수도</button>'+pb('','포지션 전체')+pb('G','가드')+pb('W','윙')+pb('B','빅맨')+'</div>';
+  var res=wvCands(ids,needs),list=res.list;
+  if(F.rise)list=list.filter(function(r){return r.cd.rise;});
+  if(F.nx4)list=list.filter(function(r){return r.nx>=4;});
+  if(F.pos)list=list.filter(function(r){return posGrp(r.p)===F.pos;});
+  var n=F.more?30:12;
+  h+='<div class="sub" style="margin-bottom:6px">조건에 맞는 선수 '+list.length+'명 중 상위 '+Math.min(n,list.length)+'명입니다.'+(res.skipOut?' Yahoo에서 Out이거나 연속 결장 중인 '+res.skipOut+'명은 뺐습니다.':'')+'</div>';
+  if(!list.length)h+='<div class="mut" style="padding:12px 0">조건에 맞는 선수가 없습니다. 위 필터를 풀어 보세요.</div>';
+  else{
+    h+='<div class="card">';
+    list.slice(0,n).forEach(function(r,i){h+=wvRow(r,i);});
+    h+='</div>';
+    if(list.length>12)h+='<div style="text-align:center;margin:8px 0"><button class="chip" data-act="wf" data-id="more">'+(F.more?'12명만 보기':'30명까지 보기')+'</button></div>';
+  }
+  if(needs)h+=wvDropHtml(ids);
+  h+='<div class="sub" style="margin-top:12px;line-height:1.6">이 순서는 자체 계산입니다. 점수 = 내 팀 약한 항목을 채워 주는 정도(가장 크게 반영) + 시즌 종합 가치 + 컨디션(상승 +1, 하락 -1) + 이번 주 남은 경기와 다음 주 경기 수 + 다가오는 4경기 상대와의 궁합 - 부상 표시. 가중치는 잠정값입니다. <b>이 선수가 내 리그에서 실제로 영입 가능한지는 앱이 알 수 없습니다.</b> ESPN 보유율은 보유율이 많이 오른 일부 선수에게만 표시됩니다. 영입 전에 Yahoo 앱에서 확인하세요.</div>';
+  return h;
+}
+
 var exP=fetch('extra.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('extra '+r.status);return r.json();}).catch(function(){return null;});
 var paP=fetch('players_all.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('players_all '+r.status);return r.json();}).catch(function(){return null;});
 var tdP=fetch('matchup.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('matchup '+r.status);return r.json();}).catch(function(){return null;});
