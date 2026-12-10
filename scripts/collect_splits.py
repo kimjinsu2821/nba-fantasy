@@ -19,6 +19,8 @@ MIN_WITHOUT = 2       # 수혜 후보의 최소 '결장 시 출전 경기 수'
 MIN_GAIN = 3.0        # 출전 시간이 이만큼(분) 이상 늘어난 선수만 후보
 TOP_N = 6
 PLAYERS_OUT = "docs/players_all.json"   # 전 선수 기록지 (앱 선수 탭/상세용)
+TEAMDEF_OUT = "docs/team_def.json"      # 팀별 '상대에게 내준 기록' (상대 팀 약점)
+VS_OUT = "docs/vs.json"                 # 선수별 상대 팀 맞대결 누적 (상대 전적)
 
 H = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
      "Accept": "application/json,*/*"}
@@ -441,12 +443,86 @@ def build_players(cache, rosters, roster_ok):
             "meta": {"games": len(games), "lastGame": games[-1]["date"], "rosterTeams": roster_ok},
             "players": out}
 
+SUM_KEYS = ["m", "pts", "reb", "ast", "stl", "blk", "tpm", "to", "fgm", "fga", "ftm", "fta"]
+
+def build_team_def(cache):
+    """팀별로 '상대 선수들이 이 팀을 상대로 낸 기록'을 경기당 평균으로 모은다 (상대 팀 약점 판단용).
+    출전한 상대 선수 전원의 합계이며, 팀 이름은 ESPN 약자를 쓴다."""
+    games = sorted(cache["games"].values(), key=lambda g: (g["date"], g["id"]))
+    acc = {}
+    for g in games:
+        tl = list(g["teams"].items())
+        if len(tl) != 2:
+            continue
+        for i in (0, 1):
+            ab = tl[i][1].get("ab")
+            opp = tl[1 - i][1]
+            rows = [p for p in opp["p"] if p.get("m", 0) > 0]
+            if not ab or not rows:
+                continue
+            a = acc.setdefault(ab, {"g": 0})
+            a["g"] += 1
+            for k in SUM_KEYS:
+                if k == "m":
+                    continue
+                a[k] = a.get(k, 0.0) + sum(r.get(k, 0.0) for r in rows)
+    teams = {}
+    for ab, a in acc.items():
+        n = a["g"]
+        if n < 1:
+            continue
+        fga, fta = a.get("fga", 0.0), a.get("fta", 0.0)
+        teams[ab] = {"g": n,
+                     "pts": round(a.get("pts", 0) / n, 1), "reb": round(a.get("reb", 0) / n, 1),
+                     "ast": round(a.get("ast", 0) / n, 1), "stl": round(a.get("stl", 0) / n, 1),
+                     "blk": round(a.get("blk", 0) / n, 1), "tpm": round(a.get("tpm", 0) / n, 1),
+                     "to": round(a.get("to", 0) / n, 1),
+                     "fgp": round(a.get("fgm", 0) / fga * 100, 1) if fga > 0 else None,
+                     "fga": round(fga / n, 1),
+                     "ftp": round(a.get("ftm", 0) / fta * 100, 1) if fta > 0 else None,
+                     "fta": round(fta / n, 1)}
+    if not teams:
+        return None
+    return {"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"),
+            "meta": {"games": len(games), "lastGame": games[-1]["date"] if games else None},
+            "teams": teams}
+
+def build_vs(cache):
+    """선수별 '상대 팀별 이번 시즌 맞대결 합계'. 행: [경기수, 분, 득점, 리바, 어시, 스틸, 블락, 3점, TO, FGM, FGA, FTM, FTA, 마지막 경기일]"""
+    games = sorted(cache["games"].values(), key=lambda g: (g["date"], g["id"]))
+    out = {}
+    for g in games:
+        for tid, t in g["teams"].items():
+            others = [o for k, o in g["teams"].items() if k != tid]
+            if not others:
+                continue
+            opp = others[0].get("ab")
+            if not opp:
+                continue
+            for p in t["p"]:
+                if p.get("m", 0) <= 0:
+                    continue
+                row = out.setdefault(p["id"], {}).setdefault(opp, [0] + [0.0] * 12 + [""])
+                row[0] += 1
+                for j, k in enumerate(SUM_KEYS):
+                    row[1 + j] += p.get(k, 0.0)
+                row[13] = g["date"]
+    for pid, d in out.items():
+        for opp, row in d.items():
+            d[opp] = [row[0], round(row[1], 1)] + [iv(x) for x in row[2:13]] + [row[13]]
+    if not out:
+        return None
+    return {"updated": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%MZ"),
+            "meta": {"games": len(games), "lastGame": games[-1]["date"] if games else None},
+            "players": out}
+
+
 def main():
     os.makedirs("data", exist_ok=True)
     os.makedirs("docs", exist_ok=True)
     cache = load_cache()
     log("시작: 저장된 경기 %d개" % len(cache["games"]))
-    status = {"collect": "ok", "analyze": "ok", "players": "ok"}
+    status = {"collect": "ok", "analyze": "ok", "players": "ok", "teamdef": "ok", "vs": "ok"}
     new_games, fails = 0, 0
     try:
         new_games, fails = collect(cache)
@@ -504,6 +580,32 @@ def main():
     except Exception as e:
         status["players"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
         log("전 선수 기록지 오류: " + status["players"])
+    # 팀별 '상대에게 내준 기록' (상대 팀 약점)
+    try:
+        td = build_team_def(cache)
+        if td:
+            with open(TEAMDEF_OUT, "w", encoding="utf-8") as f:
+                json.dump(td, f, ensure_ascii=False, separators=(",", ":"))
+            gs = [v["g"] for v in td["teams"].values()]
+            log("상대 팀 약점 표: %d팀 (팀당 %d~%d경기)" % (len(td["teams"]), min(gs), max(gs)))
+        else:
+            status["teamdef"] = "경기 데이터 없음"
+    except Exception as e:
+        status["teamdef"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
+        log("상대 팀 약점 오류: " + status["teamdef"])
+    # 선수별 상대 전적
+    try:
+        vs = build_vs(cache)
+        if vs:
+            with open(VS_OUT, "w", encoding="utf-8") as f:
+                json.dump(vs, f, ensure_ascii=False, separators=(",", ":"))
+            n_meet = sum(len(v) for v in vs["players"].values())
+            log("상대 전적: 선수 %d명, 선수-상대 조합 %d개, 파일 %d KB" % (len(vs["players"]), n_meet, os.path.getsize(VS_OUT) // 1024))
+        else:
+            status["vs"] = "경기 데이터 없음"
+    except Exception as e:
+        status["vs"] = "fail: %s %s" % (type(e).__name__, str(e)[:100])
+        log("상대 전적 오류: " + status["vs"])
     log("상태: %s" % json.dumps(status, ensure_ascii=False))
     with open(REPORT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
