@@ -248,7 +248,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[],RS=null,PA=null,PX={};
 var SP=null,SPK={},PAIRS=[],HOTM={};
 loadRS();
-var S={tab:'sched',wk:1,date:null,q:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
+var S={tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30};
 
 function init(d){
   D=d;
@@ -420,6 +420,10 @@ function mergeAll(){
       if(!p.last5&&l5)p.last5=toD(l5);
       if((!p.log||!p.log.length)&&a.lg&&a.lg.length){p.log=a.lg.map(toLog);p.log_src='espn';}
       if(!p.photo&&a.ph)p.photo=a.ph;
+      if(PA.meta&&PA.meta.rosterTeams>=28){
+        if(a.r===1&&a.t)p.team=appTeam(a.t);
+        else if(a.r===0)p._off=1;
+      }
       return;
     }
     if(a.r===0)return;
@@ -709,8 +713,17 @@ function viewNews(){
   fs.forEach(function(x){h+='<button class="'+(S.nf===x[0]?'on':'')+'" data-act="nf" data-id="'+x[0]+'">'+x[1]+'</button>';});
   return h+'</div><div class="sub" style="margin-bottom:8px">Yahoo Sports와 ESPN의 NBA 최신 기사입니다. 제목이나 설명에 선수 이름이 있으면 그 선수와 연결합니다. 제목과 설명은 자동 번역이라 어색할 수 있고, 회색 글씨가 영어 원제목입니다. 선수 연결은 이름 글자 맞추기라서 가끔 누락되거나 틀릴 수 있습니다. 누르면 영어 원문이 열립니다.</div><div id="nlist">'+nlistHtml()+'</div>';
 }
+function teamListHtml(){
+  var tf=S.tf;
+  var res=D.players.filter(function(p){return p.team===tf&&!p._off;});
+  res.sort(function(x,y){return ((y._ss&&y._ss.min)||0)-((x._ss&&x._ss.min)||0);});
+  var h='<div class="sub" style="margin:4px 0 8px">'+tlogo(tf,18)+' <b>'+esc(TEAM_KO[tf]||tf)+'</b> 현재 로스터 '+res.length+'명 · 평균 출전 시간 순 · 같은 로고를 한 번 더 누르면 해제됩니다</div>';
+  if(!res.length)return h+'<div class="mut">이 팀 선수를 찾지 못했습니다.</div>';
+  return h+'<div class="card">'+res.map(function(p){return prow(p,false);}).join('')+'</div>';
+}
 function plistHtml(){
   var q=S.q.trim();
+  if(!q&&S.tf)return teamListHtml();
   if(!q){
     var h='';
     var hl=EX.hot||[];
@@ -734,7 +747,7 @@ function plistHtml(){
 }
 function teamRow(){
   var h='<div class="chips" style="margin:0 0 6px">';
-  Object.keys(TEAM_ESPN).sort().forEach(function(c){h+='<button class="chip" style="padding:5px 8px" data-act="tq" data-id="'+c+'" title="'+esc(TEAM_KO[c]||c)+'">'+tlogo(c,26)+'</button>';});
+  Object.keys(TEAM_ESPN).sort().forEach(function(c){h+='<button class="chip'+(S.tf===c?' on':'')+'" style="padding:5px 8px" data-act="tq" data-id="'+c+'" title="'+esc(TEAM_KO[c]||c)+'">'+tlogo(c,26)+'</button>';});
   return h+'</div>';
 }
 function teamPick(){
@@ -1099,7 +1112,7 @@ document.addEventListener('click',function(e){
     if(S.open)openP(S.open);
   }
   else if(a==='actTeam'){setActive(+id);render();}
-  else if(a==='tq'){S.q=id;render();window.scrollTo(0,0);}
+  else if(a==='tq'){S.tf=(S.tf===id?'':id);S.q='';render();window.scrollTo(0,0);}
   else if(a==='rtab'){S.rv='act';setActive(+id);render();}
   else if(a==='rall'){S.rv='all';render();}
   else if(a==='radd'){
@@ -1169,7 +1182,7 @@ document.addEventListener('click',function(e){
   else if(a==='close'){if(e.target===t)closeM();}
 });
 document.addEventListener('input',function(e){
-  if(e.target.id==='q'){S.q=e.target.value;$('#plist').innerHTML=plistHtml();}
+  if(e.target.id==='q'){S.q=e.target.value;if(S.q.trim()&&S.tf){S.tf='';var tb=document.querySelectorAll('[data-act="tq"]');for(var ti=0;ti<tb.length;ti++)tb[ti].classList.remove('on');}$('#plist').innerHTML=plistHtml();}
   if(e.target.id==='bq'){S.bq=e.target.value;S.bmax=30;if($('#blist'))$('#blist').innerHTML=benListHtml();}
   if(e.target.id==='iq'){S.iq=e.target.value;$('#ilist').innerHTML=ilistHtml();}
 });
