@@ -585,6 +585,115 @@ function teamProfile(ids){
   return h+(sw?'<div class="swl" style="margin:6px 0 4px">'+sw+'</div>':'');
 }
 
+
+/* ---------- 내 로스터: 9카테고리 평가 ---------- */
+S.rgx=false;
+function rgScore(avg){return Math.max(0,Math.min(100,50+35*avg));}
+function rgGrade(sc){
+  if(sc>=71)return {t:'우수',c:''};
+  if(sc>=57)return {t:'양호',c:''};
+  if(sc>=43)return {t:'보통',c:'lw'};
+  if(sc>=29)return {t:'부족',c:'neg'};
+  return {t:'취약',c:'neg'};
+}
+function rgShort(p){var a=String(p.name||'').split(/\s+/);return a.length>1?a[a.length-1]:p.name;}
+function rgIsOut(p){var i=INJ[p.key];return !!(i&&/^out/i.test(i.status));}
+function rosterGrade(ids,l){
+  var all=ids.map(function(id){return PB[id];}).filter(function(p){return p&&p.z&&p._ss;});
+  var cats=catsOf();
+  if(all.length<3){
+    return '<div class="card" style="padding:12px;margin-bottom:10px"><b>9카테고리 평가</b><div class="sub" style="margin-top:4px">선수가 3명 이상 있어야 평가할 수 있습니다. 지금은 기록이 있는 선수가 '+all.length+'명입니다.</div></div>';
+  }
+  var outs=all.filter(rgIsOut);
+  var pool=S.rgx?all.filter(function(p){return !rgIsOut(p);}):all;
+  if(pool.length<3)pool=all;
+  pool=pool.slice().sort(function(a,b){return (b._ss.min||0)-(a._ss.min||0);});
+  var top=pool.slice(0,10);
+  var rows=[];
+  cats.forEach(function(k){
+    var v=[],best=null;
+    top.forEach(function(p){
+      var z=p.z[k];
+      if(z==null||!isFinite(z))return;
+      v.push(z);
+      if(!best||z>best.z)best={p:p,z:z};
+    });
+    if(!v.length){rows.push({k:k,avg:null});return;}
+    var avg=v.reduce(function(a,b){return a+b;},0)/v.length;
+    rows.push({k:k,avg:avg,sc:rgScore(avg),g:rgGrade(rgScore(avg)),best:best});
+  });
+  var ok=rows.filter(function(r){return r.avg!=null;});
+  if(!ok.length)return '';
+  var total=ok.reduce(function(a,r){return a+r.sc;},0)/ok.length;
+  var tg=rgGrade(total);
+  var above=ok.filter(function(r){return r.sc>=50;}).length;
+  var weakN=ok.filter(function(r){return r.sc<43;}).length;
+  var h='<div class="card" style="padding:12px;margin-bottom:10px">';
+  h+='<div style="display:flex;align-items:center;gap:14px"><div style="text-align:center;flex:none"><div style="font-size:34px;font-weight:800;line-height:1">'+Math.round(total)+'</div><div class="sub">/ 100</div></div>';
+  h+='<div class="grow"><div style="font-weight:800;font-size:15px">'+esc(l.name)+' · '+(l.cat==='8'?'8':'9')+'카테고리 평가 <span class="zc'+(tg.c?' '+tg.c:'')+'" style="vertical-align:1px">'+tg.t+'</span></div>';
+  h+='<div class="sub" style="margin-top:3px">평균 이상 항목 '+above+'/'+ok.length+' · 부족·취약 항목 '+weakN+'개 · 기준 선수 '+top.length+'명</div></div></div>';
+  /* 항목별 막대 */
+  h+='<div style="margin-top:10px">';
+  rows.forEach(function(r){
+    if(r.avg==null){h+='<div class="zrow"><span class="lb">'+ZSHORT[r.k]+'</span><span class="mut">데이터 없음</span></div>';return;}
+    var w=r.sc;
+    var col=r.sc>=57?'var(--grn)':r.sc<43?'var(--red)':'var(--mut)';
+    h+='<div class="zrow"><span class="lb">'+ZSHORT[r.k]+'</span><span class="bar"><i style="left:0;width:'+w.toFixed(0)+'%;background:'+col+'"></i></span><span style="width:26px;text-align:right;flex:none;font-weight:700">'+Math.round(r.sc)+'</span><span class="zc'+(r.g.c?' '+r.g.c:'')+'" style="margin:0;width:30px;text-align:center;flex:none">'+r.g.t+'</span></div>';
+    h+='<div class="sub" style="margin:-2px 0 4px 62px;font-size:11px">팀 평균 '+bsign(r.avg,2)+(r.best?' · 최고 기여 '+esc(rgShort(r.best.p))+' '+bsign(r.best.z,1):'')+'</div>';
+  });
+  h+='</div>';
+  /* 구성 */
+  var gp={G:0,W:0,B:0};
+  top.forEach(function(p){var g=posGrp(p);if(g)gp[g]++;});
+  h+='<div class="swl" style="margin-top:6px"><span class="sw">구성</span><span class="zc lw">가드 '+gp.G+'</span><span class="zc lw">윙 '+gp.W+'</span><span class="zc lw">빅맨 '+gp.B+'</span>';
+  if(outs.length)h+='<span class="zc neg">Yahoo Out '+outs.length+'명 '+(S.rgx?'제외하고 계산':'포함하고 계산')+'</span>';
+  h+='</div>';
+  if(outs.length)h+='<div style="margin-top:6px"><button class="chip'+(S.rgx?' on':'')+'" data-act="rgx">부상(Out) 선수 빼고 평가</button></div>';
+  /* 진단 */
+  var sorted=ok.slice().sort(function(a,b){return a.sc-b.sc;});
+  var weak=sorted.filter(function(r){return r.sc<43;}).slice(0,3);
+  var fb=false;
+  if(!weak.length){weak=sorted.slice(0,2);fb=true;}
+  var strong=sorted.slice().reverse().filter(function(r){return r.sc>=57;}).slice(0,3);
+  h+='<h3 style="margin:14px 0 4px">진단</h3>';
+  var d='';
+  if(strong.length)d+='강점은 <b>'+strong.map(function(r){return ZSHORT[r.k];}).join(' · ')+'</b>입니다. ';
+  else d+='뚜렷하게 앞서는 항목은 없습니다. ';
+  if(fb)d+='크게 부족한 항목은 없고, 상대적으로 낮은 항목은 <b>'+weak.map(function(r){return ZSHORT[r.k];}).join(' · ')+'</b>입니다.';
+  else d+='부족한 항목은 <b>'+weak.map(function(r){return ZSHORT[r.k]+'('+Math.round(r.sc)+'점)';}).join(' · ')+'</b>입니다.';
+  var wk={};weak.forEach(function(r){wk[r.k]=1;});
+  var hint=[];
+  if((wk.ast||wk.tpm||wk.stl)&&gp.G<=2)hint.push('상위 10명 중 가드가 '+gp.G+'명뿐이라 어시·3점·스틸이 약할 수 있습니다');
+  if((wk.reb||wk.blk||wk.fg)&&gp.B<=2)hint.push('상위 10명 중 빅맨이 '+gp.B+'명뿐이라 리바·블락·FG%가 약할 수 있습니다');
+  if(hint.length)d+=' '+hint.join('. ')+'.';
+  var worst=sorted[0];
+  if(worst&&worst.sc<20)d+=' <b>'+ZSHORT[worst.k]+'</b> 항목은 점수가 매우 낮아서, 보강하는 데 자리를 많이 쓰게 된다면 그 항목은 포기하고 나머지 항목에서 이기는 방식도 한 가지 방법입니다(참고 의견).';
+  h+='<div class="sub" style="line-height:1.6;color:var(--fg)">'+d+'</div>';
+  /* 보완 후보 */
+  h+='<h3 style="margin:14px 0 4px">보완 방법</h3><div class="sub" style="margin-bottom:6px">부족한 항목마다, 내 로스터에 없는 선수 중 그 항목이 평균보다 확실히 좋은 선수를 뽑았습니다. 컨디션·일정·ESPN 보유율을 함께 본 추천 탭 순서와 같은 기준입니다.</div>';
+  var drop=false;
+  weak.forEach(function(r){
+    var needs={n:top.length,weak:[[r.k,Math.min(r.avg,-0.3)]],strong:[],fallback:false};
+    var res=wvCands(ids,needs);
+    var picks=res.list.filter(function(x){return x.p.z[r.k]!=null&&x.p.z[r.k]>=0.6;}).slice(0,3);
+    h+='<div style="margin-top:8px;font-weight:700">'+ZNAME[r.k]+' <span class="zc neg" style="vertical-align:1px">'+Math.round(r.sc)+'점 · '+r.g.t+'</span></div>';
+    if(!picks.length){h+='<div class="sub">조건에 맞는 후보가 지금은 없습니다. 추천 탭의 필터를 풀어 보세요.</div>';return;}
+    h+='<div class="card" style="margin-top:4px">';
+    picks.forEach(function(x){
+      var p=x.p,ch='<span class="zc">'+ZSHORT[r.k]+' '+bsign(p.z[r.k],1)+'</span>';
+      if(x.ow&&x.ow.known)ch+='<span class="zc own">보유율 '+f(x.ow.v,0)+'%'+(x.ow.v<30?' · 숨은 선수':'')+'</span>';
+      else if(x.ow&&x.ow.cov)ch+='<span class="zc own">보유율 '+f(x.ow.fl,0)+'% 미만</span>';
+      ch+=x.cd.chips+'<span class="zc lw">다음 주 '+x.nx+'경기</span>';
+      if(x.yi)ch+='<span class="zc neg">부상 '+esc(x.yi.status)+'</span>';
+      h+='<div class="row" data-act="open" data-id="'+esc(p.bbr)+'">'+avatar(p,38)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+' · PTS '+f(p.pts)+' REB '+f(p.reb)+' AST '+f(p.ast)+'</div><div class="swl">'+ch+'</div></div><button class="star" data-act="star" data-id="'+esc(p.bbr)+'">☆</button></div>';
+    });
+    h+='</div>';
+  });
+  h+='<div class="sub" style="margin-top:8px"><button class="chip" data-act="tab" data-id="wv">추천 탭에서 더 보기 (내보낼 후보 포함)</button></div>';
+  h+='<div class="sub" style="margin-top:10px;line-height:1.6">점수 계산: 출전 시간 상위 '+top.length+'명의 항목별 표준편차 값(리그 로테이션 선수 평균 대비)을 평균 낸 뒤, 50 + 35 × 평균으로 환산해 0~100으로 제한했습니다. 50점이 리그 로테이션 선수 평균 수준이고, 71점 이상 우수, 57점 이상 양호, 43점 이상 보통, 29점 이상 부족, 그 아래는 취약입니다. 상대 팀과 비교한 승률이 아니고, 선수별 평균을 단순 평균한 값이라 FG%·FT%는 시도 수 차이를 완전히 반영하지 못합니다. 기준 선수에는 부상 중인 선수도 포함됩니다(위 버튼으로 뺄 수 있음). 이번 시즌 초반이라 표본이 작을 수 있습니다. 구간과 환산 계수는 제가 정한 잠정값입니다.</div>';
+  return h+'</div>';
+}
+
 /* ---------- 공통 조각 ---------- */
 function avatar(p,sz){
   var hue=0,t=p.team||'';
@@ -1207,6 +1316,7 @@ function viewMine(){
   if(!ids.length){
     return h+'<div class="mut" style="padding:20px 0">'+(all?'아직 어느 팀에도 선수가 없습니다.':'"'+esc(l.name)+'"은(는) 아직 비어 있습니다. 선수 탭에서 이름 옆 별(☆)을 누르면 이 팀에 담깁니다. 팀이 여러 개면 선수 탭 위쪽에서 담을 팀을 고를 수 있습니다.')+' 로스터는 이 폰 안에만 저장되고 서버로 가지 않습니다. 폰을 바꾸거나 저장 공간이 지워질 때를 대비해 "설정"에서 내보내기를 해 두세요.</div>';
   }
+  if(!all)h+=rosterGrade(ids,l);
   var wks=[weekDates(0),weekDates(1),weekDates(2)];
   h+='<div class="sub" style="margin-bottom:8px">'+(all?'모든 팀의 선수를 합쳐서 보여 줍니다. 선수 이름 옆 주황색 표시가 그 선수가 속한 팀입니다.':esc(l.name)+' · '+ids.length+'/'+l.size+'명'+(ids.length>l.size?' (자리 수보다 많습니다)':'')+' · '+(l.cat==='8'?'8카테고리(TO 제외)':'9카테고리'))+' · 이번 주 / 다음 주 / 다다음 주 경기 수와 백투백(B2B)</div><div class="card">';
   ids.forEach(function(id){
@@ -1216,7 +1326,6 @@ function viewMine(){
   });
   h+='</div>';
   h+=mineMatch(ids);
-  if(!all)h+=teamProfile(ids);
   return h;
 }
 function openMgr(){
@@ -1987,6 +2096,7 @@ document.addEventListener('click',function(e){
     else if(id.indexOf('pos:')===0)F.pos=id.slice(4);
     render();
   }
+  else if(a==='rgx'){S.rgx=!S.rgx;render();}
   else if(a==='nf'){S.nf=id;render();}
   else if(a==='rn'){S.rn=(S.rn===id?'':id);render();}
   else if(a==='nrefresh'){liveLoad();}
