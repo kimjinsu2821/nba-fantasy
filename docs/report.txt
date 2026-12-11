@@ -1,19 +1,19 @@
-수집 시작(UTC) 2026-12-10T23:00:45+00:00 / 미국 동부 기준 오늘 2026-12-10
+수집 시작(UTC) 2026-12-11T08:54:42+00:00 / 미국 동부 기준 오늘 2026-12-11
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 182경기, 시간 붙은 경기 164, 날짜 불일치 0
-    시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-09': 13, '2026-12-24': 5}
-    예시 2026-12-09: [{'away': 'CHI', 'home': 'ORL', 'src': 'yahoo'}, {'away': 'DET', 'home': 'PHI', 'src': 'yahoo'}, {'away': 'IND', 'home': 'WAS', 'src': 'yahoo'}]
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 175경기, 시간 붙은 경기 170, 날짜 불일치 0
+    시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
+    예시 2026-12-10: [{'away': 'CHI', 'home': 'ORL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-10', 'kst': '09:00', 'kst_date': '2026-12-11', 'state': 'post'}, {'away': 'DET', 'home': 'PHI', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-10', 'kst': '09:00', 'kst_date': '2026-12-11', 'state': 'post'}, {'away': 'IND', 'home': 'WAS', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-10', 'kst': '09:00', 'kst_date': '2026-12-11', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 28개, 선수 106명, 팀을 못 찾은 표 0개
+  부상: 팀 표 27개, 선수 100명, 팀을 못 찾은 표 0개
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/10'}
     예시: {'team': 'ATL', 'name': 'Luguentz Dort', 'key': 'luguentz dort', 'yid': '6254', 'pos': 'SF', 'status': 'Out (Shoulder)', 'date': '12/4'}
     예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 526명
+  로스터: 30/30팀 성공, 선수 525명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
   선수 492명
-  로스터와 이름이 맞은 선수 484/492, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
+  로스터와 이름이 맞은 선수 483/492, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
     예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-08', 'opp': 'MEM', 'home': False, 'res': 'W, 109-91', 'min': 34.5, 'pts': 35, 'reb': 14, 'ast': 1, 'stl': 0, 'blk': 3, 'tov': 4, 'tpm': 4, 'fgm': 11, 'fga': 24, 'ftm': 9, 'fta': 11, 'fg_pct': 45.8, 'ft_pct': 81.8}, {'date': '2026-12-04', 'opp': 'DAL', 'home': False, 'res': 'W, 129-122', 'min': 36.4, 'pts': 40, 'reb': 6, 'ast': 2, 'stl': 1, 'blk': 2, 'tov': 2, 'tpm': 3, 'fgm': 13, 'fga': 21, 'ftm': 11, 'fta': 13, 'fg_pct': 61.9, 'ft_pct': 84.6}]
