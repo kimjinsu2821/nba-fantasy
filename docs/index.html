@@ -675,6 +675,7 @@ function rosterGrade(ids,l){
   var worst=sorted[0];
   if(worst&&worst.sc<20)d+=' <b>'+ZSHORT[worst.k]+'</b> 항목은 점수가 매우 낮아서, 보강하는 데 자리를 많이 쓰게 된다면 그 항목은 포기하고 나머지 항목에서 이기는 방식도 한 가지 방법입니다(참고 의견).';
   h+='<div class="sub" style="line-height:1.6;color:var(--fg)">'+d+'</div>';
+  h+=rosterFit(all,top,ok);
   /* 보완 후보 */
   h+='<h3 style="margin:14px 0 4px">보완 방법</h3><div class="sub" style="margin-bottom:6px">부족한 항목마다, 내 로스터에 없는 선수 중 그 항목이 평균보다 확실히 좋은 선수를 뽑았습니다. 컨디션·일정·ESPN 보유율을 함께 본 추천 탭 순서와 같은 기준입니다.</div>';
   var drop=false;
@@ -698,6 +699,89 @@ function rosterGrade(ids,l){
   h+='<div class="sub" style="margin-top:8px"><button class="chip" data-act="tab" data-id="wv">추천 탭에서 더 보기 (내보낼 후보 포함)</button></div>';
   h+='<div class="sub" style="margin-top:10px;line-height:1.6">점수 계산: 출전 시간 상위 '+top.length+'명의 항목별 표준편차 값(리그 로테이션 선수 평균 대비)을 평균 낸 뒤, 50 + 35 × 평균으로 환산해 0~100으로 제한했습니다. 50점이 리그 로테이션 선수 평균 수준이고, 71점 이상 우수, 57점 이상 양호, 43점 이상 보통, 29점 이상 부족, 그 아래는 취약입니다. 상대 팀과 비교한 승률이 아니고, 선수별 평균을 단순 평균한 값이라 FG%·FT%는 시도 수 차이를 완전히 반영하지 못합니다. 기준 선수에는 부상 중인 선수도 포함됩니다(위 버튼으로 뺄 수 있음). 이번 시즌 초반이라 표본이 작을 수 있습니다. 구간과 환산 계수는 제가 정한 잠정값입니다.</div>';
   return h+'</div>';
+}
+
+/* ---------- 내 로스터: 맞지 않는 선수 한눈에 ---------- */
+function rfName(p){var k=String(p.koName||'').trim().split(/\s+/);var t=k[k.length-1];return t?t:rgShort(p);}
+function rfAnalyze(all,top,rows){
+  var cats=catsOf(),avg={},w={},wsum=0;
+  rows.forEach(function(r){if(r.avg!=null)avg[r.k]=r.avg;});
+  var weakK=cats.filter(function(k){return avg[k]!=null&&avg[k]<=-0.3;});
+  cats.forEach(function(k){var a=avg[k]==null?0:avg[k];w[k]=Math.max(0.4,Math.min(2.2,1-a));wsum+=w[k];});
+  var nd=weekDates(1),nxs=all.map(function(p){var n=0;try{n=teamWeek(p.team,nd).n;}catch(e){n=0;}return n;});
+  var nmax=Math.max.apply(null,nxs.concat([0]));
+  var res=all.map(function(p,i){
+    var zs={},base=0,need=0;
+    cats.forEach(function(k){
+      var z=p.z[k];if(z==null||!isFinite(z))z=null;
+      zs[k]=z;
+      if(z!=null){base+=z;need+=w[k]*z;}
+    });
+    need=need/wsum;
+    var out=rgIsOut(p),lng=false;
+    try{lng=out&&vsLong(p);}catch(e){lng=false;}
+    var hurt=weakK.filter(function(k){return zs[k]!=null&&zs[k]<=-0.6;});
+    var help=weakK.filter(function(k){return zs[k]!=null&&zs[k]>=0.4;});
+    var sc=0,rs=[];
+    if(lng){sc+=3;rs.push({t:'장기 결장 가능성(부상 정보 기준)',n:1});}
+    else if(out){sc+=1.5;rs.push({t:'지금 Out 상태',n:1});}
+    if(base<=-3){sc+=2;rs.push({t:'전체 기여가 리그 평균보다 크게 낮음 ('+bsign(base,1)+')',n:1});}
+    else if(base<=-1.5){sc+=1;rs.push({t:'전체 기여가 평균 이하 ('+bsign(base,1)+')',n:1});}
+    if(hurt.length){sc+=Math.min(2,hurt.length);rs.push({t:'팀 약점 항목('+hurt.map(function(k){return ZSHORT[k];}).join('·')+')을 더 깎음',n:1});}
+    if(weakK.length&&!help.length&&!hurt.length&&base<1){sc+=1;rs.push({t:'팀 약점 항목에 도움이 안 됨',n:1});}
+    if(help.length){sc-=1.5;rs.push({t:'팀 약점 항목('+help.map(function(k){return ZSHORT[k];}).join('·')+') 보완',n:0});}
+    if(need>=0.4)sc-=1;
+    if(nmax>=3&&nxs[i]<=2&&nxs[i]>=0&&!lng&&!out){sc+=0.5;rs.push({t:nxs[i]===0?'다음 주 경기 없음':'다음 주 경기 '+nxs[i]+'개뿐',n:1});}
+    if(base>=2&&!lng)sc=Math.min(sc,1.9);
+    var lab=sc>=3?'교체 검토':sc>=1.5?'점검':'적합';
+    return {p:p,zs:zs,base:base,need:need,sc:sc,lab:lab,rs:rs,top:top.indexOf(p)>=0};
+  });
+  res.sort(function(a,b){return b.sc-a.sc||a.base-b.base;});
+  return {rows:res,cats:cats,avg:avg,weakK:weakK};
+}
+function rosterFit(all,top,rows){
+  var A=rfAnalyze(all,top,rows),cats=A.cats;
+  if(!A.rows.length)return '';
+  var rep=A.rows.filter(function(r){return r.lab==='교체 검토';}),chk=A.rows.filter(function(r){return r.lab==='점검';});
+  var h='<h3 style="margin:14px 0 4px">맞지 않는 선수</h3>';
+  var d='';
+  if(!rep.length&&!chk.length)d+='눈에 띄게 팀에 맞지 않는 선수는 없습니다. ';
+  else d+='<b>교체 검토 '+rep.length+'명</b> · 점검 '+chk.length+'명입니다. ';
+  if(A.weakK.length)d+='팀이 약한 항목은 <b>'+A.weakK.map(function(k){return ZSHORT[k];}).join(' · ')+'</b>입니다. 이 항목을 채워 주는 선수는 높게, 깎는 선수는 낮게 봤습니다.';
+  else d+='팀 약점으로 분류된 항목이 없어서, 선수 전체 기여와 부상 상태만 봤습니다.';
+  h+='<div class="sub" style="line-height:1.6;color:var(--fg)">'+d+'</div>';
+  /* 표 */
+  h+='<div class="tw bt" style="margin-top:8px"><table><thead><tr><th></th>'+cats.map(function(k){
+    var wk=A.weakK.indexOf(k)>=0;
+    return '<th'+(wk?' style="color:var(--red)"':'')+'>'+ZSHORT[k]+'</th>';
+  }).join('')+'</tr></thead><tbody>';
+  h+='<tr class="dl"><td>팀 평균</td>'+cats.map(function(k){
+    var v=A.avg[k];var cls=v==null?'':v>=0.3?'g':v<=-0.3?'r':'';
+    return '<td class="'+cls+'">'+(v==null?'-':bsign(v,1))+'</td>';
+  }).join('')+'</tr>';
+  A.rows.forEach(function(r){
+    var bd=r.lab==='교체 검토'?'<span class="zc neg" style="margin:0 3px 0 0">교체</span>':r.lab==='점검'?'<span class="zc own" style="margin:0 3px 0 0">점검</span>':'';
+    h+='<tr data-act="open" data-id="'+esc(r.p.bbr)+'"><td style="white-space:nowrap">'+bd+esc(rfName(r.p))+'</td>'+cats.map(function(k){
+      var v=r.zs[k];var cls=v==null?'':v>=0.3?'g':v<=-0.3?'r':'';
+      return '<td class="'+cls+'">'+(v==null?'-':bsign(v,1))+'</td>';
+    }).join('')+'</tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="sub" style="margin-top:4px">초록은 평균보다 강한 항목, 빨강은 약한 항목입니다. 열 이름이 빨간 항목이 우리 팀의 약점입니다. 선수를 누르면 상세가 열립니다.</div>';
+  /* 이유 카드 */
+  var fl=rep.concat(chk);
+  if(fl.length){
+    h+='<div class="card" style="margin-top:8px">';
+    fl.forEach(function(r){
+      var p=r.p,ch='<span class="zc '+(r.lab==='교체 검토'?'neg':'own')+'">'+r.lab+'</span>';
+      r.rs.forEach(function(x){ch+='<span class="zc'+(x.n?' lw':'')+'">'+esc(x.t)+'</span>';});
+      h+='<div class="row" data-act="open" data-id="'+esc(p.bbr)+'">'+avatar(p,38)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+(r.top?' · 주전 10명':' · 벤치')+'</div><div style="margin-top:3px">'+ch+'</div></div></div>';
+    });
+    h+='</div>';
+    h+='<div class="sub" style="margin-top:6px">개선 방향: 위 선수를 내보내고, 아래 \'보완 방법\'에 나온 선수 중 팀 약점을 채우는 선수를 영입하는 식으로 보시면 됩니다. 리그의 주간 영입 횟수는 4회입니다.</div>';
+  }
+  h+='<div class="sub" style="margin-top:6px;font-size:11px">판단 기준: ① 지금 Out이거나 장기 부상으로 보임 ② 전체 기여(9개 항목 편차 합)가 평균 이하 ③ 팀 약점 항목을 더 깎음 ④ 팀 약점 항목에 도움이 안 됨 ⑤ 다음 주 경기가 2개 이하. 전체 기여가 큰 선수(합계 +2 이상)는 장기 결장이 아니면 \'교체 검토\'로 올리지 않고 \'점검\'까지만 표시합니다. 점수와 구간은 제가 정한 잠정값이고, 포지션 구성과 실제 영입 가능 여부는 반영하지 않았습니다.</div>';
+  return h;
 }
 
 /* ---------- 공통 조각 ---------- */
