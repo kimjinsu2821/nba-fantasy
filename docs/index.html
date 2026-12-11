@@ -2022,7 +2022,7 @@ document.addEventListener('click',function(e){
   }
   if(!t)return;
   var a=t.dataset.act,id=t.dataset.id;
-  if(a==='tab'){S.tab=id;render();window.scrollTo(0,0);if(id==='news'||id==='inj')liveStale();}
+  if(a==='tab'){closeM();resetView(id);S.tab=id;render();window.scrollTo(0,0);if(id==='news'||id==='inj')liveStale();}
   else if(a==='wk'){S.wk=+id;S.date=null;render();}
   else if(a==='date'){S.date=id;render();}
   else if(a==='open'){if(e.target.closest('a'))return;openP(id);}
@@ -2134,6 +2134,22 @@ document.addEventListener('input',function(e){
 
 /* ---------- 4단계: 웨이버 추천 ---------- */
 S.wf={rise:false,nx4:false,pos:'',low:false,more:false,hid:true,hi:false};
+/* ---------- 탭을 다시 열면 처음 화면으로 ---------- */
+var VIEW0={sv:'tbl',tdk:'pts',wk:1,date:null,q:'',tf:'',hotAll:false,nf:'all',rn:'',im:'list',iq:'',onlyMine:false,bsort:'score',bnow:true,blow:false,bq:'',bmax:30,rv:'act',rgx:false,mw:0};
+var VIEWTAB={
+  sched:['sv','tdk','wk','date'],
+  players:['q','tf','hotAll'],
+  news:['nf','rn'],
+  inj:['im','iq','onlyMine','bsort','bnow','blow','bq','bmax'],
+  wv:[],
+  mine:['rv','rgx','mw']
+};
+var WF0=JSON.stringify(S.wf);
+function resetView(id){
+  (VIEWTAB[id]||[]).forEach(function(k){S[k]=VIEW0[k];});
+  if(id==='inj'){S.openTeams={};S.openInj={};}
+  if(id==='wv')S.wf=JSON.parse(WF0);
+}
 function ownOf(p){
   var m=EX&&EX.owned,n=(EX&&EX.owned_n)||0;
   var hm=HOTM[p.key];
