@@ -1,13 +1,13 @@
-수집 시작(UTC) 2026-12-12T22:52:07+00:00 / 미국 동부 기준 오늘 2026-12-12
+수집 시작(UTC) 2026-12-13T08:56:42+00:00 / 미국 동부 기준 오늘 2026-12-13
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 172경기, 시간 붙은 경기 167, 날짜 불일치 0
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 179경기, 시간 붙은 경기 174, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
-    예시 2026-12-11: [{'away': 'SAS', 'home': 'BOS', 'src': 'yahoo', 'et': '20:00', 'et_date': '2026-12-11', 'kst': '10:00', 'kst_date': '2026-12-12', 'state': 'post'}]
+    예시 2026-12-12: [{'away': 'MIL', 'home': 'MEM', 'src': 'yahoo', 'et': '17:00', 'et_date': '2026-12-12', 'kst': '07:00', 'kst_date': '2026-12-13', 'state': 'post'}, {'away': 'CHO', 'home': 'WAS', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-12', 'kst': '09:00', 'kst_date': '2026-12-13', 'state': 'post'}, {'away': 'ORL', 'home': 'PHI', 'src': 'yahoo', 'et': '19:30', 'et_date': '2026-12-12', 'kst': '09:30', 'kst_date': '2026-12-13', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 109명, 팀을 못 찾은 표 0개
+  부상: 팀 표 29개, 선수 101명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/12'}
     예시: {'team': 'ATL', 'name': 'Luguentz Dort', 'key': 'luguentz dort', 'yid': '6254', 'pos': 'SF', 'status': 'Out (Shoulder)', 'date': '12/4'}
-    예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
   로스터: 30/30팀 성공, 선수 525명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
