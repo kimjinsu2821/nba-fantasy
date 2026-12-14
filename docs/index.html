@@ -740,8 +740,8 @@ function rfSwapImpact(roster,cand,cats){
     return {k:k,d:best.catAfter[k]-best.catBefore[k]};
   }).filter(function(x){return x&&Math.abs(x.d)>=0.15;});
   changes.sort(function(a,b){return b.d-a.d;});
-  best.up=changes.filter(function(x){return x.d>0).slice(0,2);
-  best.down=changes.filter(function(x){return x.d<0).sort(function(a,b){return a.d-b.d;}).slice(0,2);
+  best.up=changes.filter(function(x){return x.d>0;}).slice(0,2);
+  best.down=changes.filter(function(x){return x.d<0;}).sort(function(a,b){return a.d-b.d;}).slice(0,2);
   var dates=weekDates(1);
   try{best.dropGames=teamWeek(best.drop.team,dates).n;}catch(e){best.dropGames=0;}
   try{best.addGames=teamWeek(cand.team,dates).n;}catch(e){best.addGames=0;}
