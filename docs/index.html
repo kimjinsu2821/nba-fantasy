@@ -183,6 +183,22 @@ nav button{font-size:12px;padding-left:0;padding-right:0;white-space:nowrap}
 <script>
 (function(){
 'use strict';
+var __bootDone=false;
+function __bootMessage(msg){
+  var u=document.querySelector('#upd');
+  if(u)u.textContent=msg;
+  var w=document.querySelector('#warn');
+  if(w){w.textContent=msg;w.style.display='block';}
+}
+window.addEventListener('error',function(e){
+  if(!__bootDone)__bootMessage('앱 실행 오류: '+(e.message||'스크립트 오류')+' · index.html 배포본과 데이터 파일 경로를 확인해 주세요.');
+});
+window.addEventListener('unhandledrejection',function(e){
+  if(!__bootDone){var r=e.reason;__bootMessage('앱 초기화 오류: '+(r&&r.message?r.message:String(r||'알 수 없는 오류')));}
+});
+var __bootWatch=setTimeout(function(){
+  if(!__bootDone)__bootMessage('데이터 응답이 20초 넘게 없습니다. GitHub Pages에서 docs/data.json이 열리는지 확인해 주세요. 이전 파일이 캐시됐을 수도 있습니다.');
+},20000);
 var TEAM_KO={ATL:'애틀랜타',BOS:'보스턴',BRK:'브루클린',CHO:'샬럿',CHI:'시카고',CLE:'클리블랜드',DAL:'댈러스',DEN:'덴버',DET:'디트로이트',GSW:'골든스테이트',HOU:'휴스턴',IND:'인디애나',LAC:'클리퍼스',LAL:'레이커스',MEM:'멤피스',MIA:'마이애미',MIL:'밀워키',MIN:'미네소타',NOP:'뉴올리언스',NYK:'뉴욕',OKC:'오클라호마시티',ORL:'올랜도',PHI:'필라델피아',PHO:'피닉스',POR:'포틀랜드',SAC:'새크라멘토',SAS:'샌안토니오',TOR:'토론토',UTA:'유타',WAS:'워싱턴'};
 /* 한국어 이름: "풀네임|별칭들". 키는 영어 이름(악센트 제거, 소문자). 없는 선수는 영어로 검색하면 됩니다. */
 var ALIAS={
@@ -3103,10 +3119,26 @@ var paP=fetch('players_all.json?t='+Date.now()).then(function(r){if(!r.ok)throw 
 var tdP=fetch('matchup.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('matchup '+r.status);return r.json();}).catch(function(){return null;});
 var vsP=fetch('vs.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('vs '+r.status);return r.json();}).catch(function(){return null;});
 var spP=fetch('splits.json?t='+Date.now()).then(function(r){if(!r.ok)throw new Error('splits '+r.status);return r.json();}).catch(function(){return null;});
-fetch('data.json?t='+Date.now()).then(function(r){return r.json();}).then(function(d){
-  return Promise.all([exP,spP,paP,tdP,vsP]).then(function(v){EX=v[0]||{};SP=v[1];PA=v[2];MX=v[3];VS=v[4];init(d);});
-}).catch(function(err){
-  $('#upd').textContent='데이터를 불러오지 못했습니다: '+err;
+var __mainController=window.AbortController?new AbortController():null;
+var __mainTimeout=setTimeout(function(){if(__mainController)__mainController.abort();},18000);
+fetch('data.json?t='+Date.now(),__mainController?{signal:__mainController.signal}:{})
+.then(function(r){
+  if(!r.ok)throw new Error('data.json HTTP '+r.status+' ('+location.pathname+')');
+  return r.json();
+})
+.then(function(d){
+  clearTimeout(__mainTimeout);
+  return Promise.all([exP,spP,paP,tdP,vsP]).then(function(v){
+    EX=v[0]||{};SP=v[1];PA=v[2];MX=v[3];VS=v[4];
+    init(d);
+    __bootDone=true;
+    clearTimeout(__bootWatch);
+  });
+})
+.catch(function(err){
+  clearTimeout(__mainTimeout);
+  clearTimeout(__bootWatch);
+  __bootMessage('앱 데이터를 불러오지 못했습니다: '+(err&&err.message?err.message:String(err))+' · docs/data.json 경로와 GitHub Pages 배포 상태를 확인해 주세요.');
 });
 })();
 </script>
