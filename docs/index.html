@@ -285,7 +285,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[],RS=null,PA=null,PX={};
 var SP=null,SPK={},PAIRS=[],HOTM={};
 loadRS();
-var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',rn:'',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30,vw:0,vb:'all',vo:false,vn:false,vhi:false,vm:true,ve:false,vq:''};
+var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',rn:'',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30,vw:0,vb:'all',vo:false,vn:false,vhi:false,vm:true,ve:false,vq:'',swapDrop:'',swapAdd:'',swapQ:''};
 
 function init(d){
   D=d;
@@ -697,21 +697,21 @@ function rosterGrade(ids,l){
   var candResult=wvCands(ids,candNeeds);
   var candList=candResult.list.slice(0,100);
   var minePlayers=ids.map(function(id){return PB[id];}).filter(function(p){return p&&p.z&&p._ss;});
+  var mineIdSet={};minePlayers.forEach(function(p){mineIdSet[p.bbr]=1;});
+  /* 추천/보유율 조건에 제한하지 않고 통계가 있는 전체 선수에서 검색합니다. */
+  var swapPool=(D.players||[]).filter(function(p){return p&&p.bbr&&p.z&&p._ss&&!mineIdSet[p.bbr];});
   var dropId=S.swapDrop||'',addId=S.swapAdd||'';
   if(!minePlayers.some(function(p){return p.bbr===dropId;}))dropId='';
-  if(!candList.some(function(x){return x.p.bbr===addId;}))addId='';
+  if(!swapPool.some(function(p){return p.bbr===addId;}))addId='';
   S.swapDrop=dropId;S.swapAdd=addId;
   h+='<div class="card" style="padding:10px;margin-top:6px"><div style="display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:8px;align-items:end">';
   h+='<div><label for="swapDrop" class="sub" style="display:block;margin:0 0 4px">내보낼 선수</label><select id="swapDrop" style="width:100%;padding:10px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--fg);font-size:14px"><option value="">선수 선택</option>';
   minePlayers.forEach(function(p){h+='<option value="'+esc(p.bbr)+'"'+(p.bbr===dropId?' selected':'')+'>'+esc(rfName(p))+' · '+esc(p.team||'')+'</option>';});
   h+='</select></div><div style="text-align:center;font-weight:900;font-size:18px;padding-bottom:8px;color:var(--pri)">VS</div>';
-  h+='<div><label for="swapAdd" class="sub" style="display:block;margin:0 0 4px">영입할 선수</label><select id="swapAdd" style="width:100%;padding:10px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--fg);font-size:14px"><option value="">후보 선택</option>';
-  candList.forEach(function(x){
-    var p=x.p,ow=x.ow,own=ow&&ow.known?' · 보유율 '+f(ow.v,0)+'%':'';
-    h+='<option value="'+esc(p.bbr)+'"'+(p.bbr===addId?' selected':'')+'>'+esc(rfName(p))+' · '+esc(p.team||'')+own+'</option>';
-  });
-  h+='</select></div></div>';
-  if(!candList.length)h+='<div class="sub" style="margin-top:8px">현재 추천 조건에 맞는 영입 후보가 없습니다. 추천 탭에서 보유율·표본 필터를 조정해 보세요.</div>';
+  h+='<div><label for="swapSearch" class="sub" style="display:block;margin:0 0 4px">영입할 선수 검색</label><input id="swapSearch" class="vin" type="search" autocomplete="off" placeholder="선수 이름 또는 팀 검색" value="'+esc(S.swapQ||'')+'"><div id="swapSearchResults" style="max-height:220px;overflow:auto">'+swapSearchHtml(S.swapQ||'',mineIdSet)+'</div>';
+  if(addId){var picked=PB[addId];if(picked)h+='<div class="sub" style="margin-top:6px">선택됨: <b>'+esc(rfName(picked))+'</b> · '+esc(picked.team||'')+'</div>';}
+  h+='</div></div>';
+  h+='<div class="sub" style="margin-top:8px">추천 후보뿐 아니라 통계가 있는 다른 선수도 검색할 수 있습니다. 타 팀 보유 선수와의 트레이드 후보를 살펴볼 때 활용하세요. 선수 기록이 없는 경우에는 비교 결과를 계산할 수 없습니다.</div>';
   var dropP=dropId?PB[dropId]:null,addP=addId?PB[addId]:null;
   if(dropP&&addP){
     var sim=rfPairImpact(all,dropP,addP,cats);
@@ -740,6 +740,25 @@ function rosterGrade(ids,l){
 }
 
 /* ---------- 교체 시뮬레이션: 로스터 적합도 변화 ---------- */
+function swapSearchHtml(query,mineIds){
+  var q=(query||'').trim().toLowerCase();
+  if(!q)return '<div class="sub" style="padding:8px 2px">선수 이름을 입력해 검색하세요. 추천 후보에만 한정하지 않고 통계가 있는 선수를 찾습니다.</div>';
+  var found=(D.players||[]).filter(function(p){
+    if(!p||!p.bbr||!p.z||!p._ss||(mineIds&&mineIds[p.bbr]))return false;
+    var hay=[rfName(p),p.name,p.ko,p.team,p.bbr].join(' ').toLowerCase();
+    return hay.indexOf(q)>=0;
+  });
+  found.sort(function(a,b){
+    var an=rfName(a).toLowerCase(),bn=rfName(b).toLowerCase();
+    var ae=an===q?0:(an.indexOf(q)===0?1:2),be=bn===q?0:(bn.indexOf(q)===0?1:2);
+    return ae-be||an.localeCompare(bn);
+  });
+  if(!found.length)return '<div class="sub" style="padding:8px 2px">검색 결과가 없습니다. 철자나 영문 이름을 확인해 주세요.</div>';
+  return found.slice(0,20).map(function(p){
+    var own=ownOf(p),detail=own&&own.known?' · 보유율 '+f(own.v,0)+'%':'';
+    return '<button type="button" data-act="swapChoose" data-id="'+esc(p.bbr)+'" style="display:block;width:100%;text-align:left;padding:8px 10px;margin:3px 0;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--fg);font-size:14px">'+esc(rfName(p))+' · '+esc(p.team||'팀 미상')+detail+'</button>';
+  }).join('');
+}
 function rfTeamGrade(players,cats){
   var all=players.filter(function(p){return p&&p.z&&p._ss;});
   var pool=S.rgx?all.filter(function(p){return !rgIsOut(p);}):all;
@@ -2203,6 +2222,7 @@ document.addEventListener('click',function(e){
   }
   if(!t)return;
   var a=t.dataset.act,id=t.dataset.id;
+  if(a==='swapChoose'){S.swapAdd=id;S.swapQ='';render();return;}
   if(a==='tab'){closeM();resetView(id);S.tab=id;render();window.scrollTo(0,0);if(id==='news'||id==='inj')liveStale();}
   else if(a.indexOf('vs_')===0){vsAct(a,id);}
   else if(a==='wk'){S.wk=+id;S.date=null;render();}
@@ -2312,6 +2332,12 @@ document.addEventListener('input',function(e){
   if(e.target.id==='q'){S.q=e.target.value;if(S.q.trim()&&S.tf){S.tf='';var tb=document.querySelectorAll('[data-act="tq"]');for(var ti=0;ti<tb.length;ti++)tb[ti].classList.remove('on');}$('#plist').innerHTML=plistHtml();}
   if(e.target.id==='bq'){S.bq=e.target.value;S.bmax=30;if($('#blist'))$('#blist').innerHTML=benListHtml();}
   if(e.target.id==='iq'){S.iq=e.target.value;$('#ilist').innerHTML=ilistHtml();}
+  if(e.target.id==='swapSearch'){
+    S.swapQ=e.target.value;
+    var sr=$('#swapSearchResults'),mineSet={};
+    if(RS&&RS.lists&&RS.lists[RS.active])RS.lists[RS.active].ids.forEach(function(k){mineSet[k]=1;});
+    if(sr)sr.innerHTML=swapSearchHtml(S.swapQ,mineSet);
+  }
 });
 
 /* ---------- 4단계: 웨이버 추천 ---------- */
