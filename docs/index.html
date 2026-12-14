@@ -677,7 +677,7 @@ function rosterGrade(ids,l){
   h+='<div class="sub" style="line-height:1.6;color:var(--fg)">'+d+'</div>';
   h+=rosterFit(all,top,ok);
   /* 보완 후보 */
-  h+='<h3 style="margin:14px 0 4px">보완 방법</h3><div class="sub" style="margin-bottom:6px">부족한 항목마다, 내 로스터에 없는 선수 중 그 항목이 평균보다 확실히 좋은 선수를 뽑았습니다. 컨디션·일정·ESPN 보유율을 함께 본 추천 탭 순서와 같은 기준입니다.</div>';
+  h+='<h3 style="margin:14px 0 4px">보완 방법</h3><div class="sub" style="margin-bottom:6px">부족한 항목마다 후보를 제시하고, 후보마다 내 로스터에서 가장 교체 효과가 큰 선수와 바꿨을 때의 팀 적합도 변화를 표시합니다. 후보 순위에는 컨디션·일정·ESPN 보유율도 반영합니다. 교체 점수는 시즌 9카테고리 프로필 기준이며, 주간 승리 확률 자체는 아닙니다.</div>';
   var drop=false;
   weak.forEach(function(r){
     var needs={n:top.length,weak:[[r.k,Math.min(r.avg,-0.3)]],strong:[],fallback:false};
@@ -693,12 +693,59 @@ function rosterGrade(ids,l){
       ch+=x.cd.chips+'<span class="zc lw">다음 주 '+x.nx+'경기</span>';
       if(x.yi)ch+='<span class="zc neg">부상 '+esc(x.yi.status)+'</span>';
       h+='<div class="row" data-act="open" data-id="'+esc(p.bbr)+'">'+avatar(p,38)+'<div class="grow"><div class="nm">'+esc(p.name)+injBadge(p)+'</div><div class="sub">'+(p.koName?esc(p.koName)+' · ':'')+tlogo(p.team,16)+'<span class="tag">'+esc(p.team)+'</span>'+esc(p.pos||'')+' · PTS '+f(p.pts)+' REB '+f(p.reb)+' AST '+f(p.ast)+'</div><div class="swl">'+ch+'</div></div><button class="star" data-act="star" data-id="'+esc(p.bbr)+'">☆</button></div>';
+      var sim=rfSwapImpact(all,p,catsOf());
+      if(sim){
+        var delta=sim.delta;
+        var tone=delta>0.05?'':' neg';
+        var detail='';
+        if(sim.up.length)detail+='<span class="zc">상승 '+sim.up.map(function(a){return ZSHORT[a.k]+' '+bsign(a.d,1);}).join(' · ')+'</span>';
+        if(sim.down.length)detail+='<span class="zc neg">하락 '+sim.down.map(function(a){return ZSHORT[a.k]+' '+bsign(a.d,1);}).join(' · ')+'</span>';
+        h+='<div class="sub" style="margin:2px 0 8px 44px;line-height:1.7"><b>교체 시뮬레이션</b>: '+esc(rfName(sim.drop))+' → '+esc(rfName(p))+' · 팀 적합도 '+f(sim.before,1)+' → '+f(sim.after,1)+'점 <span class="zc'+tone+'">'+(delta>0?'+':'')+f(delta,1)+'점</span> '+detail+'<br><span class="mut">다음 주 경기 수 '+sim.dropGames+' → '+sim.addGames+'경기 · 점수는 시즌 9카테고리 평균 기준</span></div>';
+      }
     });
     h+='</div>';
   });
   h+='<div class="sub" style="margin-top:8px"><button class="chip" data-act="tab" data-id="wv">추천 탭에서 더 보기 (내보낼 후보 포함)</button></div>';
-  h+='<div class="sub" style="margin-top:10px;line-height:1.6">점수 계산: 출전 시간 상위 '+top.length+'명의 항목별 표준편차 값(리그 로테이션 선수 평균 대비)을 평균 낸 뒤, 50 + 35 × 평균으로 환산해 0~100으로 제한했습니다. 50점이 리그 로테이션 선수 평균 수준이고, 71점 이상 우수, 57점 이상 양호, 43점 이상 보통, 29점 이상 부족, 그 아래는 취약입니다. 상대 팀과 비교한 승률이 아니고, 선수별 평균을 단순 평균한 값이라 FG%·FT%는 시도 수 차이를 완전히 반영하지 못합니다. 기준 선수에는 부상 중인 선수도 포함됩니다(위 버튼으로 뺄 수 있음). 이번 시즌 초반이라 표본이 작을 수 있습니다. 구간과 환산 계수는 제가 정한 잠정값입니다.</div>';
+  h+='<div class="sub" style="margin-top:10px;line-height:1.6">점수 계산: 출전 시간 상위 '+top.length+'명의 항목별 표준편차 값(리그 로테이션 선수 평균 대비)을 평균 낸 뒤, 50 + 35 × 평균으로 환산해 0~100으로 제한했습니다. 50점이 리그 로테이션 선수 평균 수준이고, 71점 이상 우수, 57점 이상 양호, 43점 이상 보통, 29점 이상 부족, 그 아래는 취약입니다. 상대 팀과 비교한 승률이 아니고, 선수별 평균을 단순 평균한 값이라 FG%·FT%는 시도 수 차이를 완전히 반영하지 못합니다. 기준 선수에는 부상 중인 선수도 포함됩니다(위 버튼으로 뺄 수 있음). 이번 시즌 초반이라 표본이 작을 수 있습니다. 구간과 환산 계수는 제가 정한 잠정값입니다. 교체 시뮬레이션은 상위 10명의 시즌 항목별 z점수 평균을 대체 전후로 비교하며, 다음 주 경기 수는 별도 참고값입니다. 주간 상대 팀 매치업·출전시간 변동·FG%/FT% 시도 가중치는 아직 완전히 반영되지 않으므로 실제 승패 예측이 아닌 참고용입니다.</div>';
   return h+'</div>';
+}
+
+/* ---------- 교체 시뮬레이션: 로스터 적합도 변화 ---------- */
+function rfTeamGrade(players,cats){
+  var all=players.filter(function(p){return p&&p.z&&p._ss;});
+  var pool=S.rgx?all.filter(function(p){return !rgIsOut(p);}):all;
+  if(pool.length<3)pool=all;
+  pool=pool.slice().sort(function(a,b){return (b._ss.min||0)-(a._ss.min||0);}).slice(0,10);
+  var by={},vals=[];
+  cats.forEach(function(k){
+    var z=[];
+    pool.forEach(function(p){var v=p.z[k];if(v!=null&&isFinite(v))z.push(v);});
+    if(z.length){var avg=z.reduce(function(a,b){return a+b;},0)/z.length;by[k]=rgScore(avg);vals.push(by[k]);}
+  });
+  return {total:vals.length?vals.reduce(function(a,b){return a+b;},0)/vals.length:0,by:by};
+}
+function rfSwapImpact(roster,cand,cats){
+  var players=roster.filter(function(p){return p&&p.z&&p._ss;});
+  if(!players.length||!cand||!cand.z||!cand._ss)return null;
+  var before=rfTeamGrade(players,cats),best=null;
+  players.forEach(function(drop){
+    var afterList=players.filter(function(p){return p!==drop;});
+    afterList.push(cand);
+    var after=rfTeamGrade(afterList,cats),delta=after.total-before.total;
+    if(!best||delta>best.delta)best={drop:drop,before:before.total,after:after.total,delta:delta,catBefore:before.by,catAfter:after.by};
+  });
+  if(!best)return null;
+  var changes=cats.map(function(k){
+    if(best.catBefore[k]==null||best.catAfter[k]==null)return null;
+    return {k:k,d:best.catAfter[k]-best.catBefore[k]};
+  }).filter(function(x){return x&&Math.abs(x.d)>=0.15;});
+  changes.sort(function(a,b){return b.d-a.d;});
+  best.up=changes.filter(function(x){return x.d>0).slice(0,2);
+  best.down=changes.filter(function(x){return x.d<0).sort(function(a,b){return a.d-b.d;}).slice(0,2);
+  var dates=weekDates(1);
+  try{best.dropGames=teamWeek(best.drop.team,dates).n;}catch(e){best.dropGames=0;}
+  try{best.addGames=teamWeek(cand.team,dates).n;}catch(e){best.addGames=0;}
+  return best;
 }
 
 /* ---------- 내 로스터: 맞지 않는 선수 한눈에 ---------- */
