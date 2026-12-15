@@ -285,7 +285,7 @@ function et12(t){var h=+t.slice(0,2),m=t.slice(3);var hh=h%12===0?12:h%12;return
 var D=null,EX={},PB={},PK={},TG={},INJ={},HOT=[],ROSTER=[],RS=null,PA=null,PX={};
 var SP=null,SPK={},PAIRS=[],HOTM={};
 loadRS();
-var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',rn:'',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30,vw:0,vb:'all',vo:false,vn:false,vhi:false,vm:true,pv:true,ve:false,vq:'',swapDrop:'',swapAdd:'',swapQ:''};
+var S={sv:'tbl',tdk:'pts',tab:'sched',wk:1,date:null,q:'',tf:'',iq:'',onlyMine:false,open:null,openTeams:{},openInj:{},nf:'all',rn:'',hotAll:false,rv:'act',im:'list',bsort:'score',bnow:true,blow:false,bq:'',bmax:30,vw:0,vb:'all',vo:false,vn:false,vhi:false,vm:true,pv:true,ve:false,vq:'',swapDrop:'',swapAdd:'',swapQ:'',lvlW:'m'};
 
 function init(d){
   D=d;
@@ -738,6 +738,7 @@ function rosterGrade(ids,l){
       h+=pvPairHtml(dropP,addP);
     }else h+='<div class="sub" style="margin-top:8px">선택한 선수의 기록으로 비교 점수를 계산할 수 없습니다.</div>';
   }else h+='<div class="sub" style="margin-top:8px">양쪽 선수 선택 후 1:1 비교가 표시됩니다.</div>';
+  h+=rfVsLvlHtml(all,cats);
   h+=rfVsRecHtml(all,cats);
   h+='<div class="sub" style="margin-top:8px;line-height:1.6">영입 후보는 현재 팀 로스터에 없는 선수 중 앱 추천 조건으로 추린 목록입니다. 실제로 리그에서 영입 가능한지는 Yahoo 로스터를 확인해 주세요. 점수는 시즌 9카테고리 지표로 계산한 참고용 팀 적합도이며, 주간 승리 확률은 아닙니다. 경기 수는 일정 참고값입니다. 리그 주간 영입 한도는 4회입니다.</div></div>';
   return h+'</div>';
@@ -781,6 +782,135 @@ function rfVsRecs(roster,cats,minOwn){
   out.sort(function(a,b){return b.delta-a.delta;});
   res.rows=out.slice(0,8);
   return res;
+}
+/* v13: 내보낼 선수와 비슷한 급(가치 순위 · 보유율 · 팀 내 옵션 순위)에서 고르는 VS 추천 */
+var LVC=null;
+var LVLW={
+  n:{lab:'좁게',frac:0.2,up:0.5,min:8,own:8,tier:0},
+  m:{lab:'보통',frac:0.35,up:0.5,min:12,own:12,tier:1},
+  w:{lab:'넓게',frac:0.6,up:0.75,min:20,own:20,tier:3}
+};
+function lvlInfo(){
+  var cats=catsOf(),key=cats.join(',')+'|'+(D.players||[]).length;
+  if(LVC&&LVC.key===key)return LVC;
+  var val={},pool=[],byTeam={},opt={};
+  (D.players||[]).forEach(function(p){
+    if(!p||!p.bbr||!p.z||!p._ss)return;
+    var t=0,n=0;
+    cats.forEach(function(k){var v=p.z[k];if(v!=null&&isFinite(v)){t+=v;n++;}});
+    if(!n)return;
+    val[p.bbr]=t;
+    if((p._ss.min||0)>=15&&(p.g==null||p.g>=8))pool.push(t);
+    if(p._ss.fga!=null&&p.team&&(p._ss.min||0)>=12){(byTeam[p.team]=byTeam[p.team]||[]).push(p);}
+  });
+  pool.sort(function(a,b){return b-a;});
+  Object.keys(byTeam).forEach(function(t){
+    byTeam[t].sort(function(a,b){return b._ss.fga-a._ss.fga;});
+    byTeam[t].forEach(function(p,i){opt[p.bbr]=i+1;});
+  });
+  LVC={key:key,val:val,pool:pool,opt:opt};
+  return LVC;
+}
+function lvlRank(p){
+  var L=lvlInfo(),v=L.val[p.bbr];
+  if(v==null)return null;
+  var r=1;
+  for(var i=0;i<L.pool.length;i++){if(L.pool[i]>v)r++;else break;}
+  return r;
+}
+function lvlOptText(r){return r==null?'':(r>=4?'팀 4옵션 이하':'팀 '+r+'옵션');}
+function rfVsLvlRecs(roster,cats,dropId,wk){
+  var cfg=LVLW[wk]||LVLW.m;
+  var players=roster.filter(function(p){return p&&p.z&&p._ss;});
+  var drop=null;
+  players.forEach(function(p){if(p.bbr===dropId)drop=p;});
+  var res={rows:[],checked:0,n:players.length,drop:drop,cfg:cfg,noGain:false};
+  if(!drop||players.length<3)return res;
+  var L=lvlInfo();
+  var rd=lvlRank(drop);
+  if(rd==null)return res;
+  var od=ownOf(drop),bd=L.opt[drop.bbr];
+  var band=Math.max(cfg.min,Math.round(rd*cfg.frac));
+  var up=Math.max(Math.round(cfg.min/2),Math.round(band*cfg.up));
+  res.rd=rd;res.up=up;res.od=od;res.bd=bd;res.band=band;res.fga=drop._ss.fga;
+  var mine={};
+  players.forEach(function(p){mine[p.bbr]=1;});
+  allMineIds().forEach(function(id){mine[id]=1;});
+  var rest=rfPool(players.filter(function(p){return p.bbr!==drop.bbr;})).slice(0,9);
+  var before=rfGradeList(rest.concat([drop]),cats);
+  var out=[];
+  (D.players||[]).forEach(function(c){
+    if(!c||!c.bbr||!c.z||!c._ss||mine[c.bbr]||c._off)return;
+    if(c.g!=null&&c.g<8)return;
+    if((c._ss.min||0)<15)return;
+    var yi=INJ[c.key];
+    if(yi&&/^out/i.test(yi.status))return;
+    var cd=wvCond(c);
+    if(cd.out)return;
+    var rc=lvlRank(c);
+    if(rc==null)return;
+    var oc=ownOf(c);
+    if(rc<rd-up||rc>rd+band)return;
+    if(od.known&&od.v!=null&&oc.known&&oc.v!=null&&oc.v>od.v+cfg.own)return;
+    var bc=L.opt[c.bbr];
+    if(bd!=null&&bc!=null&&Math.abs(Math.min(bc,4)-Math.min(bd,4))>cfg.tier)return;
+    res.checked++;
+    var after=rfGradeList(rest.concat([c]),cats);
+    out.push({cand:c,drop:drop,delta:after.total-before.total,before:before,after:after,ow:oc,yi:yi,cd:cd,rc:rc,bc:bc});
+  });
+  out.sort(function(a,b){return b.delta-a.delta;});
+  var gain=out.filter(function(r){return r.delta>0.2;});
+  if(gain.length)res.rows=gain.slice(0,8);
+  else{res.rows=out.slice(0,3);res.noGain=res.rows.length>0;}
+  return res;
+}
+function rfVsLvlHtml(roster,cats){
+  var wk=LVLW[S.lvlW]?S.lvlW:'m';
+  var h='<h3 style="margin:18px 0 4px">VS 추천: 내보낼 선수와 비슷한 급</h3>';
+  h+='<div class="sub" style="margin-bottom:8px">위에서 고른 내보낼 선수와 비슷한 급의 선수만 추려서, 바꿨을 때 팀 점수가 오르는 순서로 보여 줍니다. 트레이드를 제안해도 받아들여질 만한 선수를 찾을 때 쓰세요. 급은 세 가지로 봅니다. 첫째, 9카테고리 종합 가치 순위입니다. 내 선수보다 많이 위인 선수는 빼고, 아래쪽은 더 넓게 봅니다. 둘째, ESPN 보유율입니다. 내 선수보다 크게 높은 선수는 뺍니다. 셋째, 팀 안에서 야투를 몇 번째로 많이 던지는지(1옵션, 2옵션, 3옵션)입니다.</div>';
+  if(!S.swapDrop)return h+'<div class="sub">위의 "내보낼 선수"를 고르면 그 선수와 비슷한 급의 추천이 여기에 나옵니다.</div>';
+  var R;
+  try{R=rfVsLvlRecs(roster,cats,S.swapDrop,wk);}catch(e){R=null;}
+  if(!R)return h+'<div class="sub">추천을 계산하는 중 오류가 발생했습니다.</div>';
+  if(!R.drop||R.n<3)return h+'<div class="sub">내보낼 선수의 기록이 없거나 기록이 있는 내 선수가 3명 미만이라 추천할 수 없습니다.</div>';
+  if(R.rd==null)return h+'<div class="sub">내보낼 선수의 기록으로 급을 계산할 수 없습니다.</div>';
+  h+='<div style="margin-bottom:8px"><label for="lvlW" class="sub" style="margin-right:6px">비슷한 급의 폭</label><select id="lvlW" style="padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--fg);font-size:14px">';
+  ['n','m','w'].forEach(function(k){h+='<option value="'+k+'"'+(k===wk?' selected':'')+'>'+LVLW[k].lab+'</option>';});
+  h+='</select></div>';
+  var d=R.drop,dc='<span class="zc lw">종합 가치 '+R.rd+'위</span>';
+  if(R.od&&R.od.known&&R.od.v!=null)dc+='<span class="zc own">ESPN 보유율 '+f(R.od.v,0)+'%</span>';
+  if(R.bd!=null)dc+='<span class="zc lw">'+lvlOptText(R.bd)+' · 경기당 야투 시도 '+f(R.fga,1)+'</span>';
+  h+='<div class="card" style="padding:10px;margin-bottom:6px"><div class="row" style="border:0;padding:0">'+avatar(d,40)+'<div class="grow"><div class="nm">'+esc(rfName(d))+' <span class="mut">내보낼 선수 기준</span></div><div class="swl">'+dc+'</div></div></div></div>';
+  var cr='종합 가치 순위 '+Math.max(1,R.rd-R.up)+'~'+(R.rd+R.band)+'위';
+  if(R.od&&R.od.known&&R.od.v!=null)cr+=', 보유율 '+f(Math.min(100,R.od.v+R.cfg.own),0)+'% 이하';
+  if(R.bd!=null)cr+=', 팀 옵션 순위 차이 '+(R.cfg.tier>=3?'제한 없음':(R.cfg.tier===0?'없음(같은 옵션)':R.cfg.tier+'단계 이내'));
+  if(!R.rows.length)return h+'<div class="sub">'+esc(cr)+' 조건에 맞는 선수 '+R.checked+'명 중에서 추천할 선수가 없습니다. 비슷한 급의 폭을 넓혀 보세요.</div>';
+  if(R.noGain)h+='<div class="sub" style="margin-bottom:6px;color:var(--amb)">비슷한 급의 선수 '+R.checked+'명 중에는 바꿨을 때 팀 점수가 확실히 오르는 선수가 없습니다. 점수 변화가 가장 큰 3명을 참고용으로 보여 줍니다.</div>';
+  h+='<div class="card" style="margin-top:4px">';
+  R.rows.forEach(function(r,i){
+    var c=r.cand,ch=[];
+    cats.forEach(function(k){
+      if(r.before.by[k]!=null&&r.after.by[k]!=null)ch.push([k,r.after.by[k]-r.before.by[k]]);
+    });
+    var up=ch.filter(function(x){return x[1]>=0.15;}).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+    var dn=ch.filter(function(x){return x[1]<=-0.15;}).sort(function(a,b){return a[1]-b[1];}).slice(0,2);
+    var gd=rfWeekGames(d.team),gc=rfWeekGames(c.team);
+    var chips='<span class="zc lw">종합 가치 '+r.rc+'위 (내 선수 '+R.rd+'위)</span>';
+    if(r.ow&&r.ow.known&&r.ow.v!=null)chips+='<span class="zc own">ESPN 보유율 '+f(r.ow.v,0)+'%'+(R.od&&R.od.known&&R.od.v!=null?' (내 선수 '+f(R.od.v,0)+'%)':'')+'</span>';
+    if(r.bc!=null)chips+='<span class="zc lw">'+lvlOptText(r.bc)+' · 야투 시도 '+f(c._ss.fga,1)+'</span>';
+    up.forEach(function(x){chips+='<span class="zc">'+ZSHORT[x[0]]+' +'+f(x[1],1)+'</span>';});
+    dn.forEach(function(x){chips+='<span class="zc neg">'+ZSHORT[x[0]]+' '+f(x[1],1)+'</span>';});
+    chips+='<span class="zc lw">이번 주 남은 경기 '+gd.rest+' → '+gc.rest+'</span>';
+    if(gc.rest<gd.rest)chips+='<span class="zc neg">이번 주 경기 수 감소</span>';
+    if(r.yi)chips+='<span class="zc neg">부상 '+esc(r.yi.status)+'</span>';
+    var di=INJ[d.key];
+    if(di&&/^out/i.test(di.status))chips+='<span class="zc lw">내보낼 선수는 현재 Out</span>';
+    chips+=r.cd.chips||'';
+    var tone=r.delta>0.05?'up':(r.delta<-0.05?'dn':'');
+    h+='<div class="row" data-act="swapRec" data-id="'+esc(c.bbr)+'" data-drop="'+esc(d.bbr)+'">'+avatar(c,44)+'<div class="grow"><div class="nm"><span class="mut">'+(i+1)+'.</span> '+esc(rfName(c))+' <span class="mut">영입</span></div><div class="sub">'+esc(c.team||'')+' · PTS '+f(c.pts)+' REB '+f(c.reb)+' AST '+f(c.ast)+'</div><div class="swl">'+chips+'</div></div><div class="stats"><div><b class="'+tone+'">'+(r.delta>0?'+':'')+f(r.delta,1)+'</b><span>팀 점수</span></div></div></div>';
+  });
+  h+='</div><div class="sub" style="margin-top:6px;line-height:1.6">기준: '+esc(cr)+'. 이 조건과 경기 8개 이상, 평균 15분 이상, Out 아님을 모두 만족하는 선수 '+R.checked+'명을 비교했습니다. 종합 가치는 9카테고리(또는 8카테고리) 평균 기록을 리그 로테이션 선수와 견준 값의 합이고, 팀 옵션 순위는 앱에 들어 있는 같은 팀 선수들의 경기당 야투 시도 순서라서 대략적인 참고용입니다. 실제 트레이드가 받아들여질지는 상대 팀 사정에 달려 있습니다.</div>';
+  return h;
 }
 function rfVsRecHtml(roster,cats){
   var minOwn=S.recOwn!=null?+S.recOwn:50;
@@ -3382,6 +3512,7 @@ document.addEventListener('change',function(e){
   if(id==='swapDrop'){S.swapDrop=e.target.value;render();}
   else if(id==='swapAdd'){S.swapAdd=e.target.value;render();}
   else if(id==='recOwn'){S.recOwn=+e.target.value;render();}
+  else if(id==='lvlW'){S.lvlW=e.target.value;render();}
   else if(id==='vsslots'){OPP.slots=+e.target.value;vsSave();vsRefresh();}
   else if(id==='vsadds'){OPP.adds=+e.target.value;vsSave();vsRefresh();}
   else if(id==='vsn')vsRefresh();
