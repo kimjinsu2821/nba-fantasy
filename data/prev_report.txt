@@ -1,0 +1,9 @@
+작년(2025-26) 기록 수집 시작 2026-12-15 06:22 UTC
+주소: https://www.basketball-reference.com/leagues/NBA_2026_per_game.html
+  HTTP 200 (시도 1)
+읽은 선수 수: 582
+저장 완료: docs/prev.json (582명, 106KB)
+  확인 nikola jokic: 없음
+  확인 Stephen Curry: 43경기 30.9분 26.6점 3.6리바 4.7어시
+  확인 Victor Wembanyama: 64경기 29.2분 25.0점 11.5리바 3.1어시
+  확인 luka doncic: 없음
