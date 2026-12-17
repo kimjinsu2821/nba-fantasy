@@ -1,22 +1,22 @@
-수집 시작(UTC) 2026-12-16T07:54:18+00:00 / 미국 동부 기준 오늘 2026-12-16
+수집 시작(UTC) 2026-12-17T07:54:34+00:00 / 미국 동부 기준 오늘 2026-12-17
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 174경기, 시간 붙은 경기 169, 날짜 불일치 0
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 184경기, 시간 붙은 경기 179, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
-    예시 2026-12-15: [{'away': 'SAS', 'home': 'CLE', 'src': 'yahoo', 'et': '20:00', 'et_date': '2026-12-15', 'kst': '10:00', 'kst_date': '2026-12-16', 'state': 'post'}, {'away': 'DEN', 'home': 'POR', 'src': 'yahoo', 'et': '23:00', 'et_date': '2026-12-15', 'kst': '13:00', 'kst_date': '2026-12-16', 'state': 'post'}]
+    예시 2026-12-16: [{'away': 'WAS', 'home': 'BOS', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}, {'away': 'PHO', 'home': 'DET', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}, {'away': 'GSW', 'home': 'IND', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 30개, 선수 109명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/15'}
+  부상: 팀 표 28개, 선수 111명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/16'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
     예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 527명
+  로스터: 30/30팀 성공, 선수 526명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
   선수 498명
-  로스터와 이름이 맞은 선수 490/498, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
+  로스터와 이름이 맞은 선수 489/498, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
-    예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-13', 'opp': 'LAC', 'home': True, 'res': 'W, 111-106 (OT)', 'min': 38.7, 'pts': 46, 'reb': 15, 'ast': 8, 'stl': 3, 'blk': 3, 'tov': 2, 'tpm': 2, 'fgm': 18, 'fga': 35, 'ftm': 8, 'fta': 9, 'fg_pct': 51.4, 'ft_pct': 88.9}, {'date': '2026-12-08', 'opp': 'MEM', 'home': False, 'res': 'W, 109-91', 'min': 34.5, 'pts': 35, 'reb': 14, 'ast': 1, 'stl': 0, 'blk': 3, 'tov': 4, 'tpm': 4, 'fgm': 11, 'fga': 24, 'ftm': 9, 'fta': 11, 'fg_pct': 45.8, 'ft_pct': 81.8}]
-    예시 평균: 시즌 {'g': 24, 'pts': 32.2, 'reb': 12.4, 'ast': 3.3, 'fg_pct': 53.6} / 최근10 {'n': 10, 'min': 34.4, 'pts': 37.1, 'reb': 13.5, 'ast': 3.2, 'stl': 1.9, 'blk': 2.8, 'tov': 2.5, 'tpm': 2.6, 'fg_pct': 53.7, 'ft_pct': 80.7}
+    예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-15', 'opp': 'CLE', 'home': False, 'res': 'W, 117-113', 'min': 31.0, 'pts': 39, 'reb': 12, 'ast': 1, 'stl': 2, 'blk': 0, 'tov': 1, 'tpm': 2, 'fgm': 14, 'fga': 27, 'ftm': 9, 'fta': 10, 'fg_pct': 51.9, 'ft_pct': 90.0}, {'date': '2026-12-13', 'opp': 'LAC', 'home': True, 'res': 'W, 111-106 (OT)', 'min': 38.7, 'pts': 46, 'reb': 15, 'ast': 8, 'stl': 3, 'blk': 3, 'tov': 2, 'tpm': 2, 'fgm': 18, 'fga': 35, 'ftm': 8, 'fta': 9, 'fg_pct': 51.4, 'ft_pct': 88.9}]
+    예시 평균: 시즌 {'g': 25, 'pts': 32.4, 'reb': 12.4, 'ast': 3.2, 'fg_pct': 53.5} / 최근10 {'n': 10, 'min': 34.1, 'pts': 38.5, 'reb': 12.9, 'ast': 2.9, 'stl': 2.0, 'blk': 2.7, 'tov': 2.3, 'tpm': 2.7, 'fg_pct': 54.1, 'ft_pct': 81.2}
 
 최종 상태: {'schedule': 'ok', 'injuries': 'ok', 'roster': 'ok', 'averages': 'ok', 'gamelog': 'ok'}
