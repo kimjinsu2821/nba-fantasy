@@ -1,13 +1,13 @@
-수집 시작(UTC) 2026-12-17T22:22:33+00:00 / 미국 동부 기준 오늘 2026-12-17
+수집 시작(UTC) 2026-12-18T07:56:50+00:00 / 미국 동부 기준 오늘 2026-12-18
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 184경기, 시간 붙은 경기 179, 날짜 불일치 0
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 179경기, 시간 붙은 경기 174, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
-    예시 2026-12-16: [{'away': 'WAS', 'home': 'BOS', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}, {'away': 'PHO', 'home': 'DET', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}, {'away': 'GSW', 'home': 'IND', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-16', 'kst': '09:00', 'kst_date': '2026-12-17', 'state': 'post'}]
+    예시 2026-12-17: [{'away': 'POR', 'home': 'IND', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-17', 'kst': '09:00', 'kst_date': '2026-12-18', 'state': 'post'}, {'away': 'DAL', 'home': 'PHI', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-17', 'kst': '09:00', 'kst_date': '2026-12-18', 'state': 'post'}, {'away': 'ATL', 'home': 'DEN', 'src': 'yahoo', 'et': '21:00', 'et_date': '2026-12-17', 'kst': '11:00', 'kst_date': '2026-12-18', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 125명, 팀을 못 찾은 표 0개
+  부상: 팀 표 29개, 선수 121명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Questionable (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
-    예시: {'team': 'ATL', 'name': 'CJ McCollum', 'key': 'cj mccollum', 'yid': '5161', 'pos': 'PG', 'status': 'Out (Calf)', 'date': '11/17'}
 [3] 로스터(나이, 키, 몸무게)
   로스터: 30/30팀 성공, 선수 526명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
