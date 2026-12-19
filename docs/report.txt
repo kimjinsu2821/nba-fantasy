@@ -1,10 +1,10 @@
-수집 시작(UTC) 2026-12-18T22:20:59+00:00 / 미국 동부 기준 오늘 2026-12-18
+수집 시작(UTC) 2026-12-19T07:44:00+00:00 / 미국 동부 기준 오늘 2026-12-19
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 179경기, 시간 붙은 경기 174, 날짜 불일치 0
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 182경기, 시간 붙은 경기 177, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
-    예시 2026-12-17: [{'away': 'POR', 'home': 'IND', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-17', 'kst': '09:00', 'kst_date': '2026-12-18', 'state': 'post'}, {'away': 'DAL', 'home': 'PHI', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-17', 'kst': '09:00', 'kst_date': '2026-12-18', 'state': 'post'}, {'away': 'ATL', 'home': 'DEN', 'src': 'yahoo', 'et': '21:00', 'et_date': '2026-12-17', 'kst': '11:00', 'kst_date': '2026-12-18', 'state': 'post'}]
+    예시 2026-12-18: [{'away': 'NYK', 'home': 'WAS', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-18', 'kst': '09:00', 'kst_date': '2026-12-19', 'state': 'post'}, {'away': 'GSW', 'home': 'TOR', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-18', 'kst': '09:00', 'kst_date': '2026-12-19', 'state': 'post'}, {'away': 'OKC', 'home': 'CHO', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-18', 'kst': '09:00', 'kst_date': '2026-12-19', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 30개, 선수 122명, 팀을 못 찾은 표 0개
+  부상: 팀 표 30개, 선수 126명, 팀을 못 찾은 표 0개
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/18'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
