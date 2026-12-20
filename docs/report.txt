@@ -1,11 +1,11 @@
-수집 시작(UTC) 2026-12-20T07:46:50+00:00 / 미국 동부 기준 오늘 2026-12-20
+수집 시작(UTC) 2026-12-20T22:30:33+00:00 / 미국 동부 기준 오늘 2026-12-20
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 178경기, 시간 붙은 경기 173, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
     예시 2026-12-19: [{'away': 'POR', 'home': 'CHO', 'src': 'yahoo', 'et': '18:00', 'et_date': '2026-12-19', 'kst': '08:00', 'kst_date': '2026-12-20', 'state': 'post'}, {'away': 'ORL', 'home': 'ATL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-19', 'kst': '09:00', 'kst_date': '2026-12-20', 'state': 'post'}, {'away': 'CHI', 'home': 'DAL', 'src': 'yahoo', 'et': '20:00', 'et_date': '2026-12-19', 'kst': '10:00', 'kst_date': '2026-12-20', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 30개, 선수 127명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/19'}
+  부상: 팀 표 30개, 선수 125명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/20'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
 [3] 로스터(나이, 키, 몸무게)
