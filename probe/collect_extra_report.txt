@@ -1,5 +1,5 @@
-사진: ESPN 529명, 보충 포함 542명
-뉴스: 60건 (선수 연결된 기사 42건)
+사진: ESPN 529명, 보충 포함 541명
+뉴스: 60건 (선수 연결된 기사 41건)
 뉴스 번역: 제목 60/60건
 인기 시도 2027/변화량순+무소속: HTTP 400 {"messages":["Filter: Limit request must be accompanied by a sort"],"details":[{"message":"Filter: Limit request must be accompanied by a sort","short
 인기 시도 2027/변화량순: HTTP 400 {"messages":["Filter: Limit request must be accompanied by a sort"],"details":[{"message":"Filter: Limit request must be accompanied by a sort","short
@@ -8,5 +8,5 @@
 보유율 시도 2027/750명: 받은 선수 750명, 최고 99.95%, 최저 0.01%
 부상 소식: ESPN 원본 117건
 부상 소식: 선수 117명, 번역 117명
-번역 요약: 새로 번역 36, 이전 번역 재사용 201, 실패 0
+번역 요약: 새로 번역 29, 이전 번역 재사용 208, 실패 0
 상태: {"photos": "ok", "news": "ok", "hot": "ok", "owned": "ok", "inj": "ok", "tr": "ok"}
