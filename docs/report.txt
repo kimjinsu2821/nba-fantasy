@@ -1,19 +1,19 @@
-수집 시작(UTC) 2026-12-22T08:00:08+00:00 / 미국 동부 기준 오늘 2026-12-22
+수집 시작(UTC) 2026-12-22T22:27:54+00:00 / 미국 동부 기준 오늘 2026-12-22
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 178경기, 시간 붙은 경기 173, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
     예시 2026-12-21: [{'away': 'NYK', 'home': 'CLE', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-21', 'kst': '09:00', 'kst_date': '2026-12-22', 'state': 'post'}, {'away': 'SAC', 'home': 'ORL', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-21', 'kst': '09:00', 'kst_date': '2026-12-22', 'state': 'post'}, {'away': 'PHI', 'home': 'CHO', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-21', 'kst': '09:00', 'kst_date': '2026-12-22', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 122명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/21'}
+  부상: 팀 표 29개, 선수 125명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/22'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
 [3] 로스터(나이, 키, 몸무게)
   로스터: 30/30팀 성공, 선수 527명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
-  선수 500명
-  로스터와 이름이 맞은 선수 492/500, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
+  선수 501명
+  로스터와 이름이 맞은 선수 493/501, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
     예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-20', 'opp': 'NOP', 'home': False, 'res': 'W, 109-96', 'min': 34.8, 'pts': 27, 'reb': 12, 'ast': 1, 'stl': 0, 'blk': 4, 'tov': 3, 'tpm': 0, 'fgm': 8, 'fga': 17, 'ftm': 11, 'fta': 12, 'fg_pct': 47.1, 'ft_pct': 91.7}, {'date': '2026-12-18', 'opp': 'CHI', 'home': True, 'res': 'L, 107-111', 'min': 33.9, 'pts': 28, 'reb': 13, 'ast': 3, 'stl': 1, 'blk': 5, 'tov': 2, 'tpm': 3, 'fgm': 9, 'fga': 18, 'ftm': 7, 'fta': 11, 'fg_pct': 50.0, 'ft_pct': 63.6}]
