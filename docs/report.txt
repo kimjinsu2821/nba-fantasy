@@ -1,19 +1,19 @@
-수집 시작(UTC) 2026-12-25T08:01:52+00:00 / 미국 동부 기준 오늘 2026-12-25
+수집 시작(UTC) 2026-12-25T22:27:46+00:00 / 미국 동부 기준 오늘 2026-12-25
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 174경기, 시간 붙은 경기 169, 날짜 불일치 0
     시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
     예시 2026-12-24: [{'away': 'SAS', 'home': 'NYK', 'src': 'yahoo'}, {'away': 'MIA', 'home': 'BOS', 'src': 'yahoo'}, {'away': 'PHI', 'home': 'LAL', 'src': 'yahoo'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 123명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/24'}
+  부상: 팀 표 29개, 선수 121명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/25'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 527명
+  로스터: 30/30팀 성공, 선수 525명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
   선수 504명
-  로스터와 이름이 맞은 선수 496/504, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
+  로스터와 이름이 맞은 선수 494/504, 못 맞춘(15분 이상 뛰는) 선수 1명: ['Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
     예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-23', 'opp': 'BRK', 'home': False, 'res': 'W, 94-90', 'min': 34.0, 'pts': 25, 'reb': 16, 'ast': 0, 'stl': 2, 'blk': 2, 'tov': 4, 'tpm': 1, 'fgm': 7, 'fga': 19, 'ftm': 10, 'fta': 13, 'fg_pct': 36.8, 'ft_pct': 76.9}, {'date': '2026-12-20', 'opp': 'NOP', 'home': False, 'res': 'W, 109-96', 'min': 34.8, 'pts': 27, 'reb': 12, 'ast': 1, 'stl': 0, 'blk': 4, 'tov': 3, 'tpm': 0, 'fgm': 8, 'fga': 17, 'ftm': 11, 'fta': 12, 'fg_pct': 47.1, 'ft_pct': 91.7}]
