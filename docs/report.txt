@@ -1,10 +1,9 @@
-수집 시작(UTC) 2026-12-25T22:27:46+00:00 / 미국 동부 기준 오늘 2026-12-25
+수집 시작(UTC) 2026-12-26T07:50:27+00:00 / 미국 동부 기준 오늘 2026-12-26
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 174경기, 시간 붙은 경기 169, 날짜 불일치 0
-    시간이 안 붙은 경기(날짜: 경기 수): {'2026-12-24': 5}
-    예시 2026-12-24: [{'away': 'SAS', 'home': 'NYK', 'src': 'yahoo'}, {'away': 'MIA', 'home': 'BOS', 'src': 'yahoo'}, {'away': 'PHI', 'home': 'LAL', 'src': 'yahoo'}]
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 175경기, 시간 붙은 경기 175, 날짜 불일치 0
+    예시 2026-12-25: [{'away': 'SAS', 'home': 'NYK', 'src': 'yahoo', 'et': '12:00', 'et_date': '2026-12-25', 'kst': '02:00', 'kst_date': '2026-12-26', 'state': 'post'}, {'away': 'MIA', 'home': 'BOS', 'src': 'yahoo', 'et': '14:30', 'et_date': '2026-12-25', 'kst': '04:30', 'kst_date': '2026-12-26', 'state': 'post'}, {'away': 'PHI', 'home': 'LAL', 'src': 'yahoo', 'et': '17:00', 'et_date': '2026-12-25', 'kst': '07:00', 'kst_date': '2026-12-26', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 121명, 팀을 못 찾은 표 0개
+  부상: 팀 표 29개, 선수 118명, 팀을 못 찾은 표 0개
     예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/25'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
     예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
