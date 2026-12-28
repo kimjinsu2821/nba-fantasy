@@ -1,16 +1,21 @@
-수집 시작(UTC) 2026-12-28T08:27:01+00:00 / 미국 동부 기준 오늘 2026-12-28
+수집 시작(UTC) 2026-12-28T22:28:09+00:00 / 미국 동부 기준 오늘 2026-12-28
 [1] 일정
   일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 177경기, 시간 붙은 경기 177, 날짜 불일치 0
     예시 2026-12-27: [{'away': 'OKC', 'home': 'HOU', 'src': 'yahoo', 'et': '15:30', 'et_date': '2026-12-27', 'kst': '05:30', 'kst_date': '2026-12-28', 'state': 'post'}, {'away': 'WAS', 'home': 'CLE', 'src': 'yahoo', 'et': '18:00', 'et_date': '2026-12-27', 'kst': '08:00', 'kst_date': '2026-12-28', 'state': 'post'}, {'away': 'CHO', 'home': 'MIA', 'src': 'yahoo', 'et': '18:00', 'et_date': '2026-12-27', 'kst': '08:00', 'kst_date': '2026-12-28', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 26개, 선수 127명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Corey Kispert', 'key': 'corey kispert', 'yid': '6557', 'pos': 'SF', 'status': 'Out (Personal)', 'date': '12/27'}
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/27'}
+  부상: 팀 표 26개, 선수 124명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/28'}
+    예시: {'team': 'ATL', 'name': 'Corey Kispert', 'key': 'corey kispert', 'yid': '6557', 'pos': 'SF', 'status': 'Questionable (Personal)', 'date': '12/27'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 526명
+  로스터: 30/30팀 성공, 선수 525명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
-  실패: per_game_stats 표를 못 찾음
+  선수 506명
+  로스터와 이름이 맞은 선수 495/506, 못 맞춘(15분 이상 뛰는) 선수 2명: ['DeMar DeRozan', 'Ron Holland']
+[5] 경기별 기록(Basketball-Reference)
+  경기별 기록: 대상 61명, 성공 61명, 실패 0명
+    예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-25', 'opp': 'NYK', 'home': False, 'res': 'W, 93-91', 'min': 34.9, 'pts': 41, 'reb': 13, 'ast': 0, 'stl': 2, 'blk': 2, 'tov': 4, 'tpm': 2, 'fgm': 10, 'fga': 24, 'ftm': 19, 'fta': 22, 'fg_pct': 41.7, 'ft_pct': 86.4}, {'date': '2026-12-23', 'opp': 'BRK', 'home': False, 'res': 'W, 94-90', 'min': 34.0, 'pts': 25, 'reb': 16, 'ast': 0, 'stl': 2, 'blk': 2, 'tov': 4, 'tpm': 1, 'fgm': 7, 'fga': 19, 'ftm': 10, 'fta': 13, 'fg_pct': 36.8, 'ft_pct': 76.9}]
+    예시 평균: 시즌 {'g': 30, 'pts': 31.9, 'reb': 12.7, 'ast': 2.9, 'fg_pct': 52.2} / 최근10 {'n': 10, 'min': 34.0, 'pts': 34.1, 'reb': 12.9, 'ast': 2.4, 'stl': 1.2, 'blk': 3.1, 'tov': 2.6, 'tpm': 2.2, 'fg_pct': 49.6, 'ft_pct': 84.3}
 
-최종 상태: {'schedule': 'ok', 'injuries': 'ok', 'roster': 'ok', 'averages': 'stale', 'gamelog': 'skipped'}
+최종 상태: {'schedule': 'ok', 'injuries': 'ok', 'roster': 'ok', 'averages': 'ok', 'gamelog': 'ok'}
