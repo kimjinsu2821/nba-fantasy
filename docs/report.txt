@@ -1,7 +1,7 @@
-수집 시작(UTC) 2026-12-27T22:22:56+00:00 / 미국 동부 기준 오늘 2026-12-27
+수집 시작(UTC) 2026-12-28T08:27:01+00:00 / 미국 동부 기준 오늘 2026-12-28
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 178경기, 시간 붙은 경기 178, 날짜 불일치 0
-    예시 2026-12-26: [{'away': 'POR', 'home': 'WAS', 'src': 'yahoo', 'et': '13:00', 'et_date': '2026-12-26', 'kst': '03:00', 'kst_date': '2026-12-27', 'state': 'post'}, {'away': 'CHO', 'home': 'ATL', 'src': 'yahoo', 'et': '15:30', 'et_date': '2026-12-26', 'kst': '05:30', 'kst_date': '2026-12-27', 'state': 'post'}, {'away': 'IND', 'home': 'UTA', 'src': 'yahoo', 'et': '17:00', 'et_date': '2026-12-26', 'kst': '07:00', 'kst_date': '2026-12-27', 'state': 'post'}]
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 177경기, 시간 붙은 경기 177, 날짜 불일치 0
+    예시 2026-12-27: [{'away': 'OKC', 'home': 'HOU', 'src': 'yahoo', 'et': '15:30', 'et_date': '2026-12-27', 'kst': '05:30', 'kst_date': '2026-12-28', 'state': 'post'}, {'away': 'WAS', 'home': 'CLE', 'src': 'yahoo', 'et': '18:00', 'et_date': '2026-12-27', 'kst': '08:00', 'kst_date': '2026-12-28', 'state': 'post'}, {'away': 'CHO', 'home': 'MIA', 'src': 'yahoo', 'et': '18:00', 'et_date': '2026-12-27', 'kst': '08:00', 'kst_date': '2026-12-28', 'state': 'post'}]
 [2] 부상
   부상: 팀 표 26개, 선수 127명, 팀을 못 찾은 표 0개
     예시: {'team': 'ATL', 'name': 'Corey Kispert', 'key': 'corey kispert', 'yid': '6557', 'pos': 'SF', 'status': 'Out (Personal)', 'date': '12/27'}
