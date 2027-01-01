@@ -1,18 +1,18 @@
-수집 시작(UTC) 2026-12-31T08:05:47+00:00 / 미국 동부 기준 오늘 2026-12-31
+수집 시작(UTC) 2027-01-01T08:09:10+00:00 / 미국 동부 기준 오늘 2027-01-01
 [1] 일정
-  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 173경기, 시간 붙은 경기 173, 날짜 불일치 0
-    예시 2026-12-30: [{'away': 'NOP', 'home': 'DET', 'src': 'yahoo', 'et': '19:00', 'et_date': '2026-12-30', 'kst': '09:00', 'kst_date': '2026-12-31', 'state': 'post'}, {'away': 'WAS', 'home': 'TOR', 'src': 'yahoo', 'et': '19:30', 'et_date': '2026-12-30', 'kst': '09:30', 'kst_date': '2026-12-31', 'state': 'post'}, {'away': 'BOS', 'home': 'CHI', 'src': 'yahoo', 'et': '20:00', 'et_date': '2026-12-30', 'kst': '10:00', 'kst_date': '2026-12-31', 'state': 'post'}]
+  일정: Yahoo 23/23일, ESPN 23/23일 성공, 총 178경기, 시간 붙은 경기 178, 날짜 불일치 0
+    예시 2026-12-31: [{'away': 'SAS', 'home': 'CHO', 'src': 'yahoo', 'et': '13:00', 'et_date': '2026-12-31', 'kst': '03:00', 'kst_date': '2027-01-01', 'state': 'post'}, {'away': 'MIL', 'home': 'ATL', 'src': 'yahoo', 'et': '15:00', 'et_date': '2026-12-31', 'kst': '05:00', 'kst_date': '2027-01-01', 'state': 'post'}, {'away': 'LAC', 'home': 'CLE', 'src': 'yahoo', 'et': '15:00', 'et_date': '2026-12-31', 'kst': '05:00', 'kst_date': '2027-01-01', 'state': 'post'}]
 [2] 부상
-  부상: 팀 표 29개, 선수 125명, 팀을 못 찾은 표 0개
-    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/30'}
+  부상: 팀 표 30개, 선수 137명, 팀을 못 찾은 표 0개
+    예시: {'team': 'ATL', 'name': 'Jock Landale', 'key': 'jock landale', 'yid': '6614', 'pos': 'C', 'status': 'Questionable (Knee)', 'date': '12/31'}
+    예시: {'team': 'ATL', 'name': 'Keshon Gilbert', 'key': 'keshon gilbert', 'yid': '10530', 'pos': 'SG', 'status': 'Out (Knee)', 'date': '12/31'}
     예시: {'team': 'ATL', 'name': 'Aaron Wiggins', 'key': 'aaron wiggins', 'yid': '6597', 'pos': 'SG', 'status': 'Out (Achilles)', 'date': '12/17'}
-    예시: {'team': 'ATL', 'name': 'Jalen Johnson', 'key': 'jalen johnson', 'yid': '6562', 'pos': 'SF', 'status': 'Out (Ankle)', 'date': '12/12'}
 [3] 로스터(나이, 키, 몸무게)
-  로스터: 30/30팀 성공, 선수 525명
+  로스터: 30/30팀 성공, 선수 523명
     예시: {'yid': '6205', 'name': 'Nickeil Alexander-Walker', 'team': 'ATL', 'no': '7', 'pos': 'SG/PG/SF', 'ht': '6\'5"', 'wt': '205 lbs', 'age': '28'}
 [4] 평균 스탯(Basketball-Reference)
   선수 506명
-  로스터와 이름이 맞은 선수 495/506, 못 맞춘(15분 이상 뛰는) 선수 2명: ['DeMar DeRozan', 'Ron Holland']
+  로스터와 이름이 맞은 선수 494/506, 못 맞춘(15분 이상 뛰는) 선수 2명: ['DeMar DeRozan', 'Ron Holland']
 [5] 경기별 기록(Basketball-Reference)
   경기별 기록: 대상 61명, 성공 61명, 실패 0명
     예시 Victor Wembanyama 최근 2경기: [{'date': '2026-12-29', 'opp': 'MEM', 'home': False, 'res': 'W, 123-104', 'min': 27.6, 'pts': 25, 'reb': 9, 'ast': 4, 'stl': 0, 'blk': 7, 'tov': 4, 'tpm': 3, 'fgm': 8, 'fga': 16, 'ftm': 6, 'fta': 8, 'fg_pct': 50.0, 'ft_pct': 75.0}, {'date': '2026-12-25', 'opp': 'NYK', 'home': False, 'res': 'W, 93-91', 'min': 34.9, 'pts': 41, 'reb': 13, 'ast': 0, 'stl': 2, 'blk': 2, 'tov': 4, 'tpm': 2, 'fgm': 10, 'fga': 24, 'ftm': 19, 'fta': 22, 'fg_pct': 41.7, 'ft_pct': 86.4}]
